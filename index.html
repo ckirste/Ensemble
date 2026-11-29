@@ -3306,6 +3306,7 @@ input[type=range]::-webkit-slider-thumb {
             <input type="number" class="score-metro-val" id="scoreMetroDisp" min="30" max="300" value="120">
             <button class="score-btn" id="scoreMetroUp" title="BPM +1">+</button>
           </div>
+          <button class="score-btn" id="scoreSyncScrollBtn" onclick="scoreToggleSyncScroll()" title="Alle Tracks gemeinsam scrollen (taktbezogen)">⇆ Sync</button>
         </div>
 
         <div class="score-body">
@@ -9410,8 +9411,9 @@ const STEP_W    = 120; // px pro Viertelnote
 // (echtes gemeinsames Notensystem, Klavier-/Orgelstil — kein zweites, separat
 // scrollendes System, da zwei unabhängig scrollende Bereiche beim mobilen
 // Scrollen sonst auseinanderlaufen würden).
-  function scoreRenderVoiceOverlay(track, voiceIdx, pMap, minDurValue, tupletWidthFactor) {
+    function scoreRenderVoiceOverlay(track, voiceIdx, pMap, minDurValue, tupletWidthFactor, measureMin) {   // measureMin NEU
   const voiceData = track.voices[voiceIdx].data;
+  const voiceMeasures = scoreStepMeasures(track, voiceData);   // NEU
   const overlay = document.createElement('div');
   overlay.className = 'score-voice-overlay';
   overlay.dataset.voiceIdx = voiceIdx;
@@ -9425,7 +9427,7 @@ const STEP_W    = 120; // px pro Viertelnote
 const factor  = DUR_MAP[s.len] / 0.0625; // 1, 2, 4, 8, 16, 32, 64
 const baseW   = BASE_64 * factor;
 */
-const factor  = DUR_MAP[s.len] / minDurValue; // Skaliert relativ zum kleinsten Wert im Score
+const factor  = DUR_MAP[s.len] / scoreMeasureUnit(measureMin, voiceMeasures[sIdx], minDurValue); // NEU: pro Takt
     const baseW   = BASE_64 * factor * (tupletWidthFactor ?? 1);
     // WICHTIG: eigene Klasse 'score-voice-step' statt 'score-step' — sonst
     // würden Abfragen der Haupt-Balkenlogik (die per .score-step sucht) auch
@@ -10303,7 +10305,12 @@ function midiToNoteInKey(midi, targetKey, clef) {
   });
   return { p: bestP ?? ('C' + octave), a: bestA };
 }
-
+// NEU: Wendet fn auf ALLE Tonhöhen eines Steps an: normale Noten/Akkord (step.notes)
+// UND die Teilnoten von N-tolen (step.subNotes).
+function scoreForEachPitch(step, fn) {
+  (step.notes || []).forEach(fn);
+  (step.subNotes || []).forEach(n => { if (n && n.p) fn(n); });
+  }
 // Transponiert alle Noten eines Tracks von oldKey nach newKey.
 function transposeTrackToKey(track, oldKey, newKey) {
   const semitoneShift = (KEY_ROOT_MIDI[newKey] ?? 0) - (KEY_ROOT_MIDI[oldKey] ?? 0);
@@ -10314,7 +10321,7 @@ function transposeTrackToKey(track, oldKey, newKey) {
   if (shift < -6) shift += 12;
 
   track.data.forEach(step => {
-    step.notes.forEach(n => {
+    scoreForEachPitch(step, n => {
       const midi    = noteToMidi(n.p, n.a);
       const newMidi = midi + shift;
       const { p, a } = midiToNoteInKey(newMidi, newKey, track.clef);
@@ -10347,7 +10354,7 @@ window.scoreOctaveShift = function(tIdx, direction) {
   const maxMidi = noteToMidi(range[range.length - 1], null);
   track.data.forEach(step => {
     if (step.rest) return;
-    step.notes.forEach(n => {
+    scoreForEachPitch(step, n => {
       const midi    = noteToMidi(n.p, n.a);
       const newMidi = midi + direction * 12;
       if (newMidi < minMidi || newMidi > maxMidi) return; // außerhalb des darstellbaren Bereichs
@@ -10544,8 +10551,86 @@ window.scoreChangeTimeSigNum = function(tIdx, delta) {
   track.timeSigNum = Math.max(2, Math.min(32, next));
   scoreRender();
 };
+// ── Synchrones horizontales Scrollen (taktbezogen) ────────────
+const SCORE_SYNC_KEY = 'ensemble_score_sync_scroll';
+window.scoreSyncScroll = (() => { try { return localStorage.getItem(SCORE_SYNC_KEY) === '1'; } catch(e) { return false; } })();
+let _scoreSyncRef = null;   // zuletzt bedienter Track (Referenz zum Ausrichten)
 
-// ── Toolbar ───────────────────────────────────────────────────
+// Taktanfänge einer Track-Zeile in Zeilen-Koordinaten: [Start Takt 1, Start Takt 2, …, Ende]
+function scoreRowBarStarts(row) {
+  const tl = row.querySelector('.score-timeline');
+  const base = tl ? tl.offsetLeft : 0;
+  const starts = [base];
+  if (tl) tl.querySelectorAll('.score-bar-line').forEach(b => starts.push(base + parseFloat(b.style.left) + 1));
+  starts.sort((a, b) => a - b);
+  return starts;
+}
+// Rechnet x einer Zeile in die gleiche Stelle (gleicher Takt, gleicher Anteil) einer anderen Zeile um
+function scoreSyncMapX(x, fromStarts, toStarts) {
+  if (x <= fromStarts[0]) return x + (toStarts[0] - fromStarts[0]);   // Vorspann (Notenschlüssel)
+  let k = fromStarts.length - 1;
+  for (let i = 0; i < fromStarts.length - 1; i++) { if (x < fromStarts[i + 1]) { k = i; break; } }
+  if (k >= fromStarts.length - 1 || k >= toStarts.length - 1)         // hinter dem letzten Takt
+    return toStarts[Math.min(k, toStarts.length - 1)] + (x - fromStarts[k]);
+  const f = (x - fromStarts[k]) / (fromStarts[k + 1] - fromStarts[k]);
+  return toStarts[k] + f * (toStarts[k + 1] - toStarts[k]);
+}
+function scoreSyncSetRow(r, nx) {
+  r.scrollLeft = nx;
+  const val = r.scrollLeft;          // tatsächlicher Wert nach Begrenzung/Rundung
+  r._syncSet = val;
+  setTimeout(() => { if (r._syncSet === val) r._syncSet = null; }, 120);
+}
+function scoreUpdateSyncBtn() {
+  const b = document.getElementById('scoreSyncScrollBtn');
+  if (b) b.classList.toggle('active', !!window.scoreSyncScroll);
+}
+// Alle Zeilen am Referenz-Track ausrichten (gleicher Takt)
+function scoreSyncAlignAll() {
+  const container = document.getElementById('scoreTracksContainer');
+  if (!container) return;
+  const rows = [...container.querySelectorAll('.score-track-row')];
+  const ref = (_scoreSyncRef && rows.includes(_scoreSyncRef)) ? _scoreSyncRef : rows[0];
+  if (!ref) return;
+  const refStarts = ref._barStarts || scoreRowBarStarts(ref);
+  const x = ref.scrollLeft;
+  rows.forEach(r => {
+    if (r === ref) return;
+    scoreSyncSetRow(r, scoreSyncMapX(x, refStarts, r._barStarts || scoreRowBarStarts(r)));
+  });
+}
+window.scoreToggleSyncScroll = function() {
+  window.scoreSyncScroll = !window.scoreSyncScroll;
+  try { localStorage.setItem(SCORE_SYNC_KEY, window.scoreSyncScroll ? '1' : '0'); } catch(e) {}
+  scoreUpdateSyncBtn();
+  if (window.scoreSyncScroll) scoreSyncAlignAll();
+};
+// Nach jedem Rendern aufrufen (Zeilen werden neu erzeugt)
+function scoreAttachSyncScroll(container) {
+  const rows = [...container.querySelectorAll('.score-track-row')];
+  rows.forEach(r => { r._barStarts = scoreRowBarStarts(r); r._syncSet = null; });
+  rows.forEach(row => {
+    const markRef = () => { _scoreSyncRef = row; };
+    row.addEventListener('pointerdown', markRef, { passive: true });
+    row.addEventListener('wheel', markRef, { passive: true });
+    row.addEventListener('scroll', () => {
+      if (!window.scoreSyncScroll) return;
+      const x = row.scrollLeft;
+      // Event stammt vom eigenen Mitziehen → ignorieren (verhindert Rückkopplung)
+      if (row._syncSet !== null && Math.abs(x - row._syncSet) < 1.5) { row._syncSet = null; return; }
+      row._syncSet = null;
+      rows.forEach(r => {
+        if (r === row) return;
+        const nx = scoreSyncMapX(x, row._barStarts, r._barStarts);
+        if (Math.abs(r.scrollLeft - nx) < 0.5) return;
+        scoreSyncSetRow(r, nx);
+      });
+    }, { passive: true });
+  });
+  scoreUpdateSyncBtn();
+}
+
+//───────────────────────────────────────────────────
 function scoreRenderToolbar() {
   const vals = ['1n','2n','4n','8n','16n','32n','64n'];
   const labels = {'1n':'Ganze','2n':'Halbe','4n':'Viertel','8n':'Achtel','16n':'16tel','32n':'32tel','64n':'64tel'};
@@ -10980,6 +11065,46 @@ function resizeScorePaper() {
 window.addEventListener('resize', resizeScorePaper);
 setTimeout(resizeScorePaper, 100); // nach dem ersten Rendern
 */ //alt
+
+// ── Step-Breiten pro Takt statt global ─────────────────────────
+// Je Taktnummer wird der kürzeste Notenwert über ALLE Tracks und Stimmen dieses
+// Takts gesucht. Alle Tracks teilen sich dieselbe Taktbreite → bleiben ausgerichtet.
+const SCORE_MIN_UNIT = 1;   // Untergrenze der Skalierungseinheit (1 = Viertel). Verhindert,
+                            // dass z.B. ein Takt nur mit einer Ganzen auf 40px schrumpft.
+                            // 0 eintragen = keine Untergrenze.
+function scoreStepMeasures(track, data) {
+  const beatsPerBar = tsBeats(track.timeSigNum ?? 4, track.timeSigDen ?? 4);
+  const out = [];
+  let measure = 1, acc = 0;
+  (data || []).forEach((s, i) => {
+    out[i] = measure;
+    let d = (DUR_MAP[s.len] || 1) * (s.dot ? 1.5 : 1);
+    if (s.subdivision > 1) d *= 2;
+    acc += d;
+    if (acc >= beatsPerBar - 1e-6) { measure++; acc = 0; }
+  });
+  return out;
+}
+function scoreMeasureMinDurs() {
+  const mins = [];
+  scoreTracks.forEach(t => {
+    const lists = [t.data, ...(t.voices || []).map(v => v.data)];
+    lists.forEach(data => {
+      const ms = scoreStepMeasures(t, data);
+      (data || []).forEach((s, i) => {
+        if (DUR_MAP[s.len] === undefined) return;
+        mins[ms[i]] = Math.min(mins[ms[i]] ?? Infinity, DUR_MAP[s.len]);
+      });
+    });
+  });
+  return mins;
+}
+function scoreMeasureUnit(mins, measure, fallback) {
+  const m = (mins && mins[measure] !== undefined) ? mins[measure] : fallback;
+  return Math.min(m, SCORE_MIN_UNIT || Infinity);
+}
+
+
 function scoreRender() {
   const container = document.getElementById('scoreTracksContainer');
   if (!container) return;
@@ -11010,6 +11135,7 @@ function scoreRender() {
   });
   // Fallback: Falls kein Notenwert gefunden wurde, nimm 4n (1) als Minimum
   if (minDurValue === Infinity) minDurValue = 1;
+  const measureMin = scoreMeasureMinDurs();
   // NEU: Wenn irgendwo eine N-tole mit >3 Sub-Noten existiert, wird die
 // gesamte Zeichenbasis gestreckt, damit Vorzeichen zwischen die Noten passen.
 let tupletWidthFactor = 1;
@@ -11250,7 +11376,8 @@ acc += stepDur;
 const factor  = DUR_MAP[s.len] / 0.0625; // 1, 2, 4, 8, 16, 32, 64
 const baseW   = BASE_64 * factor;
 */
-const factor  = DUR_MAP[s.len] / minDurValue; // Skaliert relativ zum kleinsten Wert im Score
+      
+const factor  = DUR_MAP[s.len] / scoreMeasureUnit(measureMin, stepIdxInfo[sIdx].measure, minDurValue); // NEU: relativ zum kürzesten Wert im selben Takt
 const baseW   = BASE_64 * factor * tupletWidthFactor;             // BASE_64 = 20px ist jetzt die Breite des kleinsten Wertes
 //alt vor triolen erhänzung
       /*step.style.width = (baseW * (s.dot ? 1.5 : 1)) + 'px';*/
@@ -11727,7 +11854,7 @@ totalX += stepW;
       track.voices.forEach((v, vIdx) => {
         if (vIdx === track.activeVoiceIdx) return;
         try {
-          timeline.appendChild(scoreRenderVoiceOverlay(track, vIdx, pMap, minDurValue, tupletWidthFactor));
+          timeline.appendChild(scoreRenderVoiceOverlay(track, vIdx, pMap, minDurValue, tupletWidthFactor, measureMin));
         } catch (err) {
           console.error('Stimmen-Overlay fehlgeschlagen für Track', tIdx, 'Stimme', vIdx, err);
         }
@@ -11757,6 +11884,7 @@ totalX += stepW;
     container.querySelectorAll('.score-track-row').forEach((row, i) => {
       if (scrollPositions[i]) row.scrollLeft = scrollPositions[i];
     });
+    scoreAttachSyncScroll(container);
   });
 
   // Nachbearbeitung
