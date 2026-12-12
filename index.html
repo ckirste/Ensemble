@@ -2040,6 +2040,31 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   background-repeat:repeat-x; background-position:0 70px,0 80px,0 90px,0 100px,0 110px; background-size:100% 1px; background-color:#fff;
 }
 .score-print-viewport { position:relative; height:100%; overflow:hidden; flex-shrink:0; }
+/* Notenlinien auf den Druckseiten als echte SVG-Linien statt CSS-Verläufen:
+   Chrome legt background-image-Verläufe im PDF als 1px hohe Kachel-Muster ab
+   (Tiling-Patterns). PDF-Betrachter (z. B. Acrobat auf dem Handy) zeichnen die
+   bei kleiner Zoomstufe lückenhaft oder gar nicht — erst beim Reinzoomen
+   erscheinen sie. Linien (Vektor-Striche) werden in jeder Zoomstufe gezeichnet. */
+.score-print-line { background-color:transparent !important; border-bottom:none !important; }
+.score-print-line,
+.score-print-line .score-clef-area,
+.score-print-line .score-key-sig,
+.score-print-line .score-time-sig { background-image:none !important; }
+.score-print-line .score-clef-area,
+.score-print-line .score-key-sig,
+.score-print-line .score-time-sig { background-color:transparent !important; }
+/* Anzeige-Optionen der Druckvorschau (Klassen an #scorePrintPages) */
+#scorePrintPages.sp-hide-vel .score-step-vel { display:none !important; }
+#scorePrintPages.sp-hide-labels .score-layer-watermark { display:none !important; }
+#scorePrintPages.sp-barnum-off .score-step-barnum { display:none !important; }
+#scorePrintPages.sp-barnum-line .score-step-barnum { display:none !important; }
+/* Taktzahl am Systemanfang (links über dem Schlüssel) */
+.score-print-sysnum { position:absolute; left:6px; top:36px; font-size:18px; font-style:italic; color:#000; font-family:Georgia,'Times New Roman',serif; z-index:60; }
+/* Rasterlinien zwischen den Noten (Editor-Hilfe) gehören nicht aufs Notenblatt */
+.score-print-page .score-step,
+.score-print-page .score-voice-step { border-right:none !important; border-left:none !important; outline:none !important; }
+.score-print-staff { position:absolute; left:0; top:0; pointer-events:none; overflow:visible; }
+.score-print-staff line { stroke:#555; stroke-width:1; }
 .score-print-line .score-timeline { overflow:visible; flex:1; }
 .score-print-line .score-step { cursor:default !important; }
 .score-print-line .score-step-selbox { display:none !important; }
@@ -2050,8 +2075,20 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 }
 .score-print-clefkey { width:70px; flex-shrink:0; position:relative; }
 .score-print-barline { width:2px; background:#000; flex-shrink:0; margin:0; position:absolute; top:70px; height:40px; }
+/* Schlussstrich am Ende des Stücks: dünn + dick (Abstand 4px) */
+.score-print-barline-final-thin  { width:1.5px; }
+.score-print-barline-final-thick { width:5px; }
 .score-print-track-ctrl { display:flex; align-items:center; gap:4px; font-size:.6rem; color:var(--dim); }
 .score-print-bracket-svg { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+/* Druckseiten (Vorschau UND Druck): Zusatzstimmen schwarz und voll deckend
+   statt blau/halbtransparent wie im Editor; Haltebögen schwarz statt lila.
+   Bewusst AUSSERHALB von @media print, damit auch die Bildschirm-Vorschau
+   schon so aussieht wie der Ausdruck. */
+.score-print-page .score-voice-overlay { opacity:1 !important; }
+.score-print-page .score-voice-overlay :is(ellipse, path):not([fill="none"]) { fill:#000 !important; }
+.score-print-page .score-voice-overlay :is(ellipse, path)[stroke]:not([stroke="none"]) { stroke:#000 !important; }
+/* Haltebogen: Pfad hat stroke="var(--accent3)" (lila) und keine eigene Klasse */
+.score-print-page path[stroke="var(--accent3)"] { stroke:#000 !important; }
 @media print {
   /* display:none statt visibility:hidden: visibility reserviert weiterhin den
      Platz im Seitenfluss (nur unsichtbar, nicht entfernt) — das erzeugte
@@ -2071,6 +2108,9 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
     padding-bottom:26px;
   }
   .score-print-page:last-child { page-break-after:auto; } /* keine leere Extraseite am Ende */
+    /* Skalierung im Druck rein per CSS aus der vorberechneten Variable (JS-unabhängig).
+     !important schlägt den Inline-Transform der Bildschirm-Vorschau. */
+  .score-print-page-inner { transform: scale(var(--print-scale, 1)) !important; }
   @page { size:var(--pg-size, A4 landscape); margin:0; }
   /* Browser lassen Hintergründe beim Drucken standardmäßig weg — die Notenlinien
      sind aber reine CSS-background-image-Verläufe. Ohne diese Erzwingung bleiben
@@ -2078,6 +2118,19 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   .score-print-line, .score-print-page {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
+  }
+  /* Hintergründe im Druck rein weiß: Seite/Zeilen weiß, Editor-Tönungen der
+     Steps (Grundton, Cursor, Wiedergabe, Auswahl) durchsichtig. Bewusst nur
+     background-COLOR und nur diese Klassen — die Notenlinien (background-image
+     der Zeile) und schwarze Elemente wie Hilfslinien bleiben erhalten. */
+  #scorePrintOverlay, .score-print-page { background-color:#fff !important; }
+  .score-print-page .score-timeline,
+  .score-print-page .score-step,
+  .score-print-page .score-voice-step,
+  .score-print-page .score-end-cursor {
+    background-color:transparent !important;
+    outline:none !important;
+    transition:none !important; /* sonst blendet .score-step erst über 0,1 s um */
   }
 }
 .score-step{flex-shrink:0;height:100%;position:relative;border-right:1px solid rgba(0,0,0,.06);cursor:pointer;background:rgba(0,0,0,.01);transition:background .1s}
@@ -2155,7 +2208,11 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   opacity: .7;
   }
   
-.score-voice-overlay ellipse, .score-voice-overlay path { fill:#2a5db0; stroke:#2a5db0; }
+/* Zusatzstimmen im Editor blau. Nur Elemente einfärben, die wirklich eine Füllung
+   bzw. Kontur haben — sonst werden hohle Notenköpfe (Halbe/Ganze: ellipse
+   fill="none") ausgefüllt und sehen aus wie Viertel. */
+.score-voice-overlay :is(ellipse, path):not([fill="none"]) { fill:#2a5db0; }
+.score-voice-overlay :is(ellipse, path)[stroke]:not([stroke="none"]) { stroke:#2a5db0; }
 .score-step-barnum { display: none; } /* im Editor ausgeblendet, da score-step-idx dasselbe abdeckt */
 .score-sel-toolbar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
@@ -2169,6 +2226,15 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .score-sel-clear { color: var(--dim) !important; border-color: var(--border) !important; }
 .score-step.playhead{background:rgba(0,255,150,.15);outline:2px solid #00ff96}
 .score-bar-line{position:absolute;top:70px;width:2px;height:41px;background:#000;pointer-events:none;z-index:60}
+/* 8va / 8vb-Klammer */
+.score-ottava{position:absolute;height:9px;pointer-events:none;z-index:55;box-sizing:border-box}
+.score-ottava-up{border-top:1.5px dashed #000;border-right:1.5px solid #000}
+.score-ottava-down{border-bottom:1.5px dashed #000;border-right:1.5px solid #000}
+.score-ottava-label{position:absolute;left:0;font:italic bold 13px Georgia,'Times New Roman',serif;color:#000;background:#fff;padding-right:3px;line-height:1;white-space:nowrap}
+.score-ottava-up .score-ottava-label{top:-7px}
+.score-ottava-down .score-ottava-label{bottom:-7px}
+/* Hinweis auf Fehler in der Takteinteilung (nur Editor; der Druck entfernt alle .score-bar-line) */
+.score-bar-line.score-bar-error{background:#e53935;width:3px;top:60px;height:61px;pointer-events:auto;cursor:help}
 .score-ledger{position:absolute;left:4px;width:30px;height:1.5px;background:#000;pointer-events:none}
 .score-dot{position:absolute;width:4px;height:4px;background:#000;border-radius:50%;left:40px}
 .score-acc{position:absolute;width:14px;height:32px;left:8px;pointer-events:none}
@@ -2225,6 +2291,16 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 html, body {
   margin: 0; padding: 0; height: 100vh; height: 100dvh; width: 100vw;
   overflow: hidden !important; background: var(--bg);
+}
+/* Druck: Die feste Bildschirmhöhe (100dvh + overflow:hidden) würde sonst auch
+   im Druck gelten und alles unterhalb von ca. einer Bildschirm-/Seitenhöhe
+   abschneiden → ab Seite 2 fehlte der Inhalt. Muss NACH der Regel oben stehen,
+   damit das !important hier gewinnt. */
+@media print {
+  html, body {
+    height: auto !important; min-height: 0 !important; width: auto !important;
+    overflow: visible !important; display: block !important;
+  }
 }
 
 #app-grid {
@@ -2699,6 +2775,10 @@ input[type=range]::-webkit-slider-thumb {
   line-height: 1;
   transform: translateY(-50%); /* Zwingt das Symbol exakt auf den top-Wert in die Mitte */
 }
+/* Kompaktmodus: Track-Header und Piano ausblenden → Score als durchgehendes Notenblatt */
+#scorePanel.score-compact .score-track-header { padding:0; background:transparent; border:0; }
+#scorePanel.score-compact .score-track-header > *:not(.score-editor-inline) { display:none !important; }
+#scorePanel.score-compact .score-piano-wrap { display:none !important; }
 </style>
 </head>
 <body>
@@ -3061,7 +3141,7 @@ input[type=range]::-webkit-slider-thumb {
           <div class="metro-title">♩ Metronom</div>
           <div class="metro-controls">
             <button class="metro-btn metro-start" id="metroStartBtn">▶ START</button>
-            <input type="range" class="metro-bpm-slider" id="metroBpmSlider" min="30" max="300" value="120">
+            <input type="range" class="metro-bpm-slider" id="metroBpmSlider" min="30" max="300" value="120" autocomplete="off">
             <div class="metro-sep"></div>
             <div class="metro-bpm-wrap">
               <button class="metro-tap" id="metroTapBtn" title="Tap Tempo">TAP</button>
@@ -3288,6 +3368,8 @@ input[type=range]::-webkit-slider-thumb {
         <div class="score-header">
           <span style="display: none;font-size:1.0rem;letter-spacing:.14em;color:var(--accent);text-transform:uppercase">🎵 Noten-Editor</span>
           <button class="score-btn" onclick="scoreAddTrack()">+ Track</button>
+          <!-- NEU -->
+          <button class="score-btn" id="scoreCompactBtn" onclick="scoreToggleCompact()" title="Track-Header und Keyboard aus-/einblenden">⛶ Komp.</button>
           <button class="score-btn" id="scoreKbInputBtn" onclick="scoreToggleKbInput()" title="Klaviatur-Eingabe">🎹 Eingabe</button>
           <button class="score-btn" id="velToggleBtn" onclick="window.toggleVelSidebar()" title="Velocity-Slider ein/aus">🎚 VEL</button>
           <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎ Malen: AUS</button>
@@ -3298,8 +3380,7 @@ input[type=range]::-webkit-slider-thumb {
           <button class="score-btn" onclick="scoreExportJSON()">⬇ JSON</button>
           <button class="score-btn" onclick="scoreImportJSON()">⬆ JSON laden</button>
           <input type="file" id="scoreImportInput" accept=".json" style="display:none">
-          <button class="score-btn" onclick="scoreOpenPrintPreview()" title="Druckvorschau">🖨 Vorschau</button>
-          <button class="score-btn" onclick="scoreQuickPrint()" title="Sofort drucken">🖨⚡ Drucken</button>
+          <button class="score-btn" onclick="scoreOpenPrintPreview()" title="Druckvorschau">🖨</button>
           <div class="score-metro-ctrl">
             <span class="score-metro-lbl">♩</span>
             <button class="score-btn" id="scoreMetroDown" title="BPM −1">−</button>
@@ -3320,6 +3401,8 @@ input[type=range]::-webkit-slider-thumb {
 			  <button class="score-ctrl-btn" id="scorePasteBtn" onclick="scoreSelPaste()">📋p</button>
               <button class="score-ctrl-btn" onclick="scoreSelDelete()">🗑</button>
               <button class="score-ctrl-btn score-sel-clear" onclick="scoreSelClearAll()">✕</button>
+              <button class="score-ctrl-btn" onclick="scoreSelToggleOttava(1)" title="8va: eine Oktave tiefer notieren, klingt wie geschrieben +8 (nochmal = aufheben)">8va</button>
+              <button class="score-ctrl-btn" onclick="scoreSelToggleOttava(-1)" title="8vb: eine Oktave höher notieren, klingt wie geschrieben −8 (nochmal = aufheben)">8vb</button>
               <button class="score-ctrl-btn" id="scoreTupletBtn" onclick="scoreSelMakeTuplet()" title="Auswahl zu N-tole zusammenfassen" style="display:none">÷n</button>
               <button class="score-ctrl-btn" id="scoreExplodeBtn" onclick="scoreSelExplodeTuplet()" title="N-tole auflösen" style="display:none">✂</button>
               <button class="score-ctrl-btn" id="scoreSelAddStepAfterBtn" onclick="scoreSelInsertStepAfter()" title="Einen Step nach der Auswahl einfügen" style="display:none">+S▸</button>
@@ -3425,8 +3508,10 @@ input[type=range]::-webkit-slider-thumb {
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#0d1220;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:14px;position:sticky;top:0;z-index:10">
     <button class="score-btn" onclick="scoreClosePrintPreview()">✕ Schließen</button>
     <button class="score-btn" onclick="scorePrintNow()">🖨 Drucken</button>
+    <button class="score-btn" id="scorePrintHeadToggle" onclick="scorePrintToggleOpt('headCollapsed')"></button>
+    <!-- einklappbarer Teil: alles außer Schließen/Drucken/Einstellungen -->
+    <div id="scorePrintSettingsBody" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%">
     <span style="font-size:.55rem;color:var(--dim);max-width:200px">Falls der Button nicht sauber druckt: über das Browser-Menü (Teilen/Drucken) direkt auf dieser Vorschau drucken.</span>
-    <button class="score-btn" onclick="scoreExportPagesAsImages()" title="Als Bild speichern">🖼 Als Bild speichern</button>
     <span style="font-size:.6rem;color:var(--dim)">Seitenformat</span>
     <select id="scorePrintFormatSel" onchange="scorePrintSetFormat(this.value)">
       <option value="a4-landscape">A4 Querformat</option>
@@ -3438,7 +3523,20 @@ input[type=range]::-webkit-slider-thumb {
     <button class="score-btn" style="width:26px;padding:2px 0" onclick="scorePrintSetGlobalBars(-1)">−</button>
     <span id="scorePrintGlobalBarsDisp" style="min-width:16px;text-align:center;font-family:'Share Tech Mono',monospace"></span>
     <button class="score-btn" style="width:26px;padding:2px 0" onclick="scorePrintSetGlobalBars(1)">+</button>
+    <span style="font-size:.6rem;color:var(--dim)">Abstand</span>
+    <button class="score-btn" style="width:26px;padding:2px 0" onclick="scorePrintSetRowH(-10)">−</button>
+    <span id="scorePrintRowHDisp" style="min-width:34px;text-align:center;font-family:'Share Tech Mono',monospace"></span>
+    <button class="score-btn" style="width:26px;padding:2px 0" onclick="scorePrintSetRowH(10)">+</button>
+    <span style="font-size:.6rem;color:var(--dim)">Taktzahlen</span>
+    <select id="scorePrintBarNumsSel" onchange="scorePrintSetOpt('barNums', this.value)">
+      <option value="line">am Zeilenanfang</option>
+      <option value="all">jeder Takt</option>
+      <option value="off">aus</option>
+    </select>
+    <button class="score-btn" id="scorePrintVelBtn" style="padding:2px 6px" onclick="scorePrintToggleOpt('showVel')"></button>
+    <button class="score-btn" id="scorePrintLblBtn" style="padding:2px 6px" onclick="scorePrintToggleOpt('showTrackLabels')"></button>
     <div id="scorePrintGroupsWrap" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%;border-top:1px solid var(--border);padding-top:8px;margin-top:4px"></div>
+    </div>
   </div>
   <div id="scorePrintPages"></div>
 </div>
@@ -9419,7 +9517,9 @@ const STEP_W    = 120; // px pro Viertelnote
   overlay.dataset.voiceIdx = voiceIdx;
   overlay.style.cssText = 'position:absolute;top:0;left:0;height:100%;display:flex;pointer-events:none;opacity:.8;';
 
+  const pMapVoice = pMap; // Basis; je Step ggf. 8va/8vb
   voiceData.forEach((s, sIdx) => {
+    const pMap = scoreOttavaMap(pMapVoice, s.ottava);
   /*const baseW = (s.len==='32n' ? 30 : DUR_MAP[s.len] * STEP_W);*/
     // Basisbreite der 64tel (kleinste Einheit) – anpassbar!
  // z.B. 10px oder 12px
@@ -9435,13 +9535,41 @@ const factor  = DUR_MAP[s.len] / scoreMeasureUnit(measureMin, voiceMeasures[sIdx
     const wrap = document.createElement('div');
     wrap.className = 'score-voice-step';
     wrap.dataset.sidx = sIdx;
-    wrap.style.cssText = `flex-shrink:0;height:100%;position:relative;width:${baseW * (s.dot?1.5:1)}px;`;
-    if (s.rest) { overlay.appendChild(wrap); return; }
+    // N-tolen sind doppelt so breit (wie in scoreRender), sonst laufen die Stimmen auseinander
+    const vTupletW = (s.subdivision && s.subdivision > 1) ? 2 : 1;
+    const vStepW = baseW * (s.dot ? 1.5 : 1) * vTupletW;
+    wrap.style.cssText = `flex-shrink:0;height:100%;position:relative;width:${vStepW}px;`;
+    if (s.subdivision && s.subdivision > 1 && s.subNotes && s.subNotes.length) {
+      scoreRenderTupletInto(wrap, s, track, pMap, vStepW,
+        scoreStemIsDown(track, voiceIdx, 70), scoreRestVoiceOffset(track, voiceIdx));
+      overlay.appendChild(wrap);
+      return;
+    }
+    if (s.rest) {
+      // Pausen der Zusatzstimme zeichnen (fehlten bisher komplett)
+      const off = scoreRestVoiceOffset(track, voiceIdx);
+      const r = document.createElement('div');
+      r.innerHTML = restIconsStaff[s.len] || restIconsStaff['4n'];
+      r.firstChild.style.bottom = '70px';
+      if (off) r.firstChild.style.translate = `0 ${off}px`;
+      wrap.appendChild(r.firstChild);
+      if (s.dot) {
+        const d = document.createElement('div');
+        d.className = 'score-dot'; d.style.top = `${78 + off}px`; wrap.appendChild(d);
+      }
+      overlay.appendChild(wrap);
+      return;
+    }
 
     const topY = s.notes.reduce((max, n) => Math.max(max, pMap[n.p] ?? 70), -Infinity);
     let topAssigned = false;
-    s.notes.forEach(n => {
+    // Sekunden im Akkord (Halsrichtung ist bei ≥2 Stimmen je Stimme einheitlich)
+    const vYs = s.notes.map(n => pMap[n.p] ?? 70);
+    const vDx = scoreChordDisplacement(vYs, scoreStemIsDown(track, voiceIdx, vYs[0]));
+    const vAnyLeft = vDx.some(d => d < 0), vAnyRight = vDx.some(d => d > 0);
+    s.notes.forEach((n, ni) => {
       const y = pMap[n.p] ?? 70;
+      const headDx = vDx[ni];
       const isTop = !topAssigned && y === topY;
       if (isTop) topAssigned = true;
       const stemDown = scoreStemIsDown(track, voiceIdx, y);
@@ -9455,6 +9583,7 @@ const factor  = DUR_MAP[s.len] / scoreMeasureUnit(measureMin, voiceMeasures[sIdx
         ac.innerHTML = svgAcc[n.a];
         ac.firstChild.style.top = `${170 - y}px`; // 170-y ist die exakte Mitte der Note im System
         /*ac.firstChild.style.top = `${n.a === '#' ? 153-y : 150-y}px`;*/
+        if (vAnyLeft) ac.firstChild.style.translate = `${-SCORE_HEAD_SHIFT}px 0`;
         wrap.appendChild(ac.firstChild);
       }
       const nw = document.createElement('div');
@@ -9466,20 +9595,25 @@ const factor  = DUR_MAP[s.len] / scoreMeasureUnit(measureMin, voiceMeasures[sIdx
         nw.firstChild.classList.add('score-beam-anchor');
         if (stemDown) nw.firstChild.classList.add('score-stem-down');
       }
-      wrap.appendChild(nw.firstChild);
+      const headSvg = nw.firstChild;
+      wrap.appendChild(headSvg);
+      if (headDx) scoreAddShiftedHead(wrap, headSvg, headDx, s.len, stemDown);
       if (s.dot) {
         const d = document.createElement('div');
-        d.className = 'score-dot'; d.style.top = `${165-y}px`; wrap.appendChild(d);
+        d.className = 'score-dot'; d.style.top = `${165-y}px`;
+        if (vAnyRight) d.style.left = `${40 + SCORE_HEAD_SHIFT}px`;
+        wrap.appendChild(d);
       }
       // Hilfslinien — beliebig viele, je nach Abstand zum Notensystem
       // (fehlten bisher bei zusätzlichen Stimmen, jetzt wie bei der Hauptstimme)
+      // Hinweis: hier gibt es weder i/subW noch step (das war aus der Hauptstimme
+      // kopiert) → ReferenceError → ganze Zusatzstimme fiel per try/catch weg,
+      // sobald eine Note eine Hilfslinie brauchte. Ziel ist hier 'wrap'.
       getLedgerLines(y, track.clef).forEach(ly => {
-  const l = document.createElement('div');
-  l.className = 'score-ledger';
-  l.style.setProperty('left', (i * subW + 2) + 'px', 'important');
-  l.style.top = `${169 - ly}px`;
-  step.appendChild(l);
-});
+        const l = document.createElement('div');
+        l.className = 'score-ledger'; l.style.top = `${169 - ly}px`; wrap.appendChild(l);
+        if (headDx) scoreAddShiftedLedger(wrap, ly, headDx);
+      });
     });
     overlay.appendChild(wrap);
   });
@@ -9670,7 +9804,7 @@ const noteIconsStaff = {
 };
 
 const noteIconsStaffDown = {
-  '1n': noteIconsStaff['1n'],
+    '1n': `<svg viewBox="0 0 30 50" width="36" height="60" style="height:60px;width:36px;position:absolute;left:18px;pointer-events:none"><ellipse class="note-head" cx="9" cy="10" rx="5.5" ry="3.8" fill="none" stroke="black" stroke-width="1.8"/></svg>`,
   '2n': `<svg viewBox="0 0 30 50" width="36" height="60" style="height:60px;width:36px;position:absolute;left:18px;pointer-events:none"><ellipse class="note-head" cx="9" cy="10" rx="5.5" ry="3.8" fill="none" stroke="black" stroke-width="1.8"/><path class="note-stem" d="M3.5 10 L3.5 45" stroke="black" stroke-width="1.8"/></svg>`,
   '4n': `<svg viewBox="0 0 30 50" width="36" height="60" style="height:60px;width:36px;position:absolute;left:18px;pointer-events:none"><path class="note-head" d="M 9,5.5 C 13,5.5 14.5,8 14.5,10 C 14.5,12.5 12,14.5 9,14.5 C 5.5,14.5 3.5,12 3.5,10 C 3.5,7.5 6,5.5 9,5.5 Z" fill="black"/><path class="note-stem" d="M3.5 10 L3.5 45" stroke="black" stroke-width="1.8"/></svg>`,
   '8n': `<svg viewBox="0 0 30 50" width="36" height="60" style="height:60px;width:36px;position:absolute;left:18px;pointer-events:none"><path class="note-head" d="M 9,5.5 C 13,5.5 14.5,8 14.5,10 C 14.5,12.5 12,14.5 9,14.5 C 5.5,14.5 3.5,12 3.5,10 C 3.5,7.5 6,5.5 9,5.5 Z" fill="black"/><path class="note-stem" d="M3.5 10 L3.5 45" stroke="black" stroke-width="1.8"/><path d="M3.5 45 C 8 41 10.5 34 10.5 26 C 7.5 31 5 34 3.5 37 Z" fill="black"/></svg>`,
@@ -9711,6 +9845,555 @@ const SCORE_MIDDLE_LINE_Y = 80;
 // - Bei nur 1 Stimme: die Tonhöhe entscheidet — ab der mittleren (3.) Notenlinie
 //   und höher zeigt der Stiel nach unten (gespiegelt, Fahne bleibt rechts),
 //   darunter zeigt er wie gewohnt nach oben.
+// ── Sekunden im Akkord: Notenkopf seitlich ausweichen lassen ──────────────
+// Notensatz-Regel: Bei einer Sekunde (oder Prime) steht der TIEFERE Kopf links,
+// der HÖHERE rechts — unabhängig von der Halsrichtung. Der Hals bleibt fest.
+//   Hals hoch:   von unten nach oben durchgehen, höherer Kopf weicht nach rechts
+//   Hals runter: von oben nach unten durchgehen, tieferer Kopf weicht nach links
+// Ein Kopf weicht nur aus, wenn sein Nachbar selbst NICHT ausgewichen ist —
+// dadurch wechseln sich die Seiten bei Clustern (C-D-E-F) korrekt ab.
+// Hinweis: y wird nach OBEN größer (5px je Stufe, siehe makePitchMapFn).
+const SCORE_HEAD_SHIFT = 13.2; // Kopfbreite: 11 viewBox-Einheiten × 1.2
+function scoreChordDisplacement(ys, stemDown) {
+  const dx = ys.map(() => 0);
+  if (ys.length < 2) return dx;
+  const order = ys.map((y, i) => i).sort((a, b) => stemDown ? ys[b] - ys[a] : ys[a] - ys[b]);
+  for (let k = 1; k < order.length; k++) {
+    const i = order[k], prev = order[k - 1];
+    if (Math.abs(ys[i] - ys[prev]) <= 5 && dx[prev] === 0) {
+      dx[i] = stemDown ? -SCORE_HEAD_SHIFT : SCORE_HEAD_SHIFT;
+    }
+  }
+  return dx;
+}
+// Verschiebt nur den KOPF einer Note: der Kopf im Original-SVG wird unsichtbar
+// (Hals/Fahne/Balken-Anker bleiben dadurch exakt an ihrem Platz), und ein reiner
+// Kopf wird um dx versetzt daneben gezeichnet.
+// Versatz per CSS-'translate' statt 'left': Noten-SVGs und Vorzeichen haben in
+// der CSS ein festes 'left … !important' (6px bzw. -3px), das 'left' überschreibt.
+function scoreAddShiftedHead(parent, svgEl, dx, len, stemDown) {
+  svgEl.querySelectorAll('.note-head').forEach(h => { h.style.visibility = 'hidden'; });
+  const tmp = document.createElement('div');
+  tmp.innerHTML = (len === '1n' || len === '2n')
+    ? scoreNoteIconSet(stemDown)[len].replace(/<path class="note-stem"[^>]*\/>/g, '')
+    : (stemDown ? NOTEHEAD_ONLY_DOWN : NOTEHEAD_ONLY);
+  const head = tmp.firstChild;
+  head.style.top  = svgEl.style.top;
+  head.style.translate = `${dx}px 0`;
+  parent.appendChild(head);
+}
+// Hilfslinie für einen ausgewichenen Kopf mit verschieben (zusätzliche Linie)
+function scoreAddShiftedLedger(parent, ly, dx) {
+  const l = document.createElement('div');
+  l.className = 'score-ledger'; l.style.top = `${169 - ly}px`;
+  l.style.left = `${4 + dx}px`;
+  parent.appendChild(l);
+}
+
+// ── Zusammenstöße ZWISCHEN Stimmen eines Tracks (Klavierstil) ──────────────
+// Liegen gleichzeitig erklingende Noten zweier Stimmen eine Sekunde (oder
+// weniger / gekreuzt) auseinander, weicht die TIEFERE Stimme (höherer Index,
+// Hals runter) komplett um eine Kopfbreite nach links aus — Kopf, Hals, Fahne,
+// Hilfslinien, Punkte und ihre Vorzeichen. Gleicher Ton mit gleichem Kopf
+// (z. B. beide Viertel) teilt sich den Kopf und bleibt stehen.
+// Vorzeichen stehen im Notensatz immer links vor ALLEN Köpfen eines
+// Zusammenklangs: weicht eine Stimme nach links, rücken deshalb auch die
+// Vorzeichen der übrigen Stimmen mit; überlappende Vorzeichen werden danach
+// in Spalten nach links gestaffelt (gilt auch für Akkorde einer Stimme).
+const SCORE_SHIFT_SKIP = '.score-step-selbox, .score-step-idx, .score-step-barnum, .score-step-vel, .score-gate-svg, .score-tie-svg';
+const SCORE_ACC_COL_W = 11;   // Breite einer Vorzeichen-Spalte
+const SCORE_ACC_MIN_DY = 25;  // ab einer Sexte (5 Stufen) dürfen Vorzeichen übereinander stehen
+function scoreAddTranslateX(el, dx) {
+  const cur = parseFloat((el.style.translate || '0').split(' ')[0]) || 0;
+  el.style.translate = `${cur + dx}px 0`;
+}
+// Wie weit ragt der Inhalt eines Steps links bzw. rechts über seine eigene Box
+// hinaus? Rein aus den gesetzten Werten gerechnet (kein Layout nötig). Basis-
+// Positionen kommen aus der CSS: Noten-SVG left:6px (Kopf ca. 4…23px),
+// Vorzeichen left:-3px (ca. 12px breit), Hilfslinie 4px…34px, Punkt left:40px.
+function scoreStepOverhang(el) {
+  const { minX, maxX, w } = scoreStepExtents(el);
+  return { left: Math.max(0, -minX), right: Math.max(0, maxX - w) };
+}
+// Linke/rechte Kante des sichtbaren Inhalts eines Steps (px relativ zum
+// Step-Anfang, ungestreckt). realMinX = Infinity, wenn der Step nichts enthält.
+function scoreStepExtents(el) {
+  let minX = Infinity, maxX = -Infinity;
+  const w = parseFloat(el.style.width) || el.offsetWidth || 0;
+  [...el.children].forEach(ch => {
+    if (ch.matches(SCORE_SHIFT_SKIP)) return;
+    const tx = parseFloat((ch.style.translate || '0').split(' ')[0]) || 0;
+    // Triolen-Unternoten setzen ihr left inline mit !important (je Unternote
+    // versetzt) — dann gilt dieser Wert statt der CSS-Grundposition
+    const ownLeft = d => (ch.style.getPropertyPriority('left') === 'important' ? (parseFloat(ch.style.left) || 0) : d);
+    let l, r;
+    if (ch.classList.contains('score-acc'))         { l = ownLeft(-3) + tx; r = l + 12; }
+    else if (ch.classList.contains('score-ledger')) { l = (parseFloat(ch.style.left) || 4) + tx; r = l + 30; }
+    else if (ch.classList.contains('score-dot'))    { l = (parseFloat(ch.style.left) || 40) + tx; r = l + 4; }
+    else if (ch.tagName.toLowerCase() === 'svg' && ch.classList.contains('score-sub-note-svg')) { l = ownLeft(6) + 4 + tx; r = l + 14; }
+    else if (ch.tagName.toLowerCase() === 'svg' && ch.querySelector('.note-head')) { l = 6 + 4 + tx; r = 6 + 18 + tx; } // nur Noten-SVGs (keine Balken/Klammern)
+    else return; // Pausen, Haltebögen, Akkord-Hals usw. bleiben innerhalb
+    minX = Math.min(minX, l); maxX = Math.max(maxX, r);
+  });
+  const realMinX = minX;
+  if (minX === Infinity) { minX = 0; maxX = 0; }
+  return { minX: Math.min(0, minX), maxX: Math.max(0, maxX), realMinX, w };
+}
+function scoreResolveVoiceCollisions(track, timeline, pMap) {
+  // Einsatzzeitpunkt (in Schlägen) → alle Steps, die dort beginnen
+  const cols = new Map();
+  const voiceEnd = new Map(); // vIdx → Gesamtdauer der Stimme (in Schlägen)
+  const collect = (vIdx, data, els) => {
+    let t = 0;
+    (data || []).forEach((s, i) => {
+      if (els[i]) {
+        const key = Math.round(t * 10000);
+        if (!cols.has(key)) cols.set(key, []);
+        cols.get(key).push({ vIdx, s, el: els[i], shifted: false });
+      }
+      let d = (DUR_MAP[s.len] || 1) * (s.dot ? 1.5 : 1);
+      if (s.subdivision && s.subdivision > 1) d *= 2; // wie in scoreRender
+      t += d;
+    });
+    voiceEnd.set(vIdx, t);
+  };
+  const activeIdx = track.activeVoiceIdx ?? 0;
+  const mainEls = [];
+  timeline.querySelectorAll(':scope > .score-step').forEach(el => { mainEls[+el.dataset.sidx] = el; });
+  collect(activeIdx, track.data, mainEls);
+  (track.voices || []).forEach((v, vIdx) => {
+    if (vIdx === activeIdx) return;
+    const ov = timeline.querySelector(`.score-voice-overlay[data-voice-idx="${vIdx}"]`);
+    if (!ov) return;
+    const els = [];
+    ov.querySelectorAll('.score-voice-step').forEach(el => { els[+el.dataset.sidx] = el; });
+    collect(vIdx, v.data, els);
+  });
+
+  const headKind = s => s.len === '1n' ? 'w' : (s.len === '2n' ? 'h' : 'b');
+  // Triolen/Unterteilungen (subNotes) haben eigene Positionen je Unternote und
+  // werden beim Stimmen-Ausweichen nicht berücksichtigt
+  const ysOf = e => (e.s.rest || !e.s.notes || (e.s.subdivision > 1 && e.s.subNotes?.length))
+    ? [] : e.s.notes.map(n => scoreOttavaMap(pMap, e.s.ottava)[n.p] ?? 70);
+
+  cols.forEach((entries, key) => {
+    entries.sort((a, b) => a.vIdx - b.vIdx);
+
+    // Pausen zusammenfassen (Klaviersatz): Haben ALLE Stimmen, die hier
+    // erklingen könnten, gleichzeitig dieselbe Pause (gleicher Wert/Punkt), wird
+    // nur EINE Pause in normaler Lage (Mitte) gezeigt. Stimmen, die hier schon
+    // zu Ende sind, zählen nicht mit; eine Stimme, die hier eine Note weiterklingen
+    // lässt (kein eigener Einsatz), verhindert das Zusammenfassen.
+    if ((track.voices?.length || 0) >= 2) {
+      const t0 = key / 10000;
+      const present = [...voiceEnd.entries()].filter(([, end]) => end > t0 + 1e-6).map(([v]) => v);
+      const allStartHere = present.every(v => entries.some(e => e.vIdx === v));
+      const restsHere = entries.filter(e => e.s.rest);
+      const same = restsHere.length === entries.length && restsHere.length > 0 &&
+        restsHere.every(e => e.s.len === restsHere[0].s.len && !!e.s.dot === !!restsHere[0].s.dot);
+      if (allStartHere && same) {
+        restsHere.forEach((e, i) => {
+          const glyph = e.el.querySelector(':scope > .score-rest');
+          const dot = e.el.querySelector(':scope > .score-dot');
+          if (i === 0) {
+            if (glyph) glyph.style.translate = '';          // normale Lage
+            if (dot) dot.style.top = '78px';
+          } else {
+            if (glyph) glyph.style.visibility = 'hidden';  // doppelte Pause ausblenden
+            if (dot) dot.style.visibility = 'hidden';
+          }
+        });
+      }
+    }
+
+    let anyShift = false;
+    // 1) Stimmen gegeneinander prüfen — die tiefere weicht nach links
+    for (let j = 1; j < entries.length; j++) {
+      const lower = entries[j];
+      const lys = ysOf(lower);
+      if (!lys.length) continue;
+      const clash = entries.slice(0, j).some(up => ysOf(up).some(uy => lys.some(ly => {
+        if (uy - ly > 5) return false; // mindestens eine Terz Abstand → passt
+        if (uy === ly && headKind(up.s) === headKind(lower.s) && !!up.s.dot === !!lower.s.dot) return false; // gemeinsamer Kopf
+        return true;
+      })));
+      if (clash) {
+        [...lower.el.children].forEach(ch => {
+          if (!ch.matches(SCORE_SHIFT_SKIP)) scoreAddTranslateX(ch, -SCORE_HEAD_SHIFT);
+        });
+        lower.shifted = true;
+        anyShift = true;
+      }
+    }
+    // 2) Vorzeichen der NICHT verschobenen Stimmen ebenfalls links vor alle Köpfe
+    const accs = [];
+    // Vorzeichen von Triolen-Unternoten (.score-sub-acc-svg) stehen jeweils vor
+    // IHRER Unternote an eigener x-Position — die gehören nicht in diese Spalte
+    entries.forEach(e => e.el.querySelectorAll(':scope > .score-acc:not(.score-sub-acc-svg)').forEach(a => accs.push({ a, e })));
+    // (+2px Luft, sonst berührt das Vorzeichen den ausgewichenen Kopf)
+    if (anyShift) accs.forEach(o => scoreAddTranslateX(o.a, (o.e.shifted ? 0 : -SCORE_HEAD_SHIFT) - 2));
+    // 3) Überlappende Vorzeichen in Spalten staffeln (oberstes ganz rechts)
+    if (accs.length > 1) {
+      accs.forEach(o => { o.top = parseFloat(o.a.style.top) || 0; });
+      accs.sort((p, q) => p.top - q.top);
+      const columns = [];
+      accs.forEach(o => {
+        let k = 0;
+        while (columns[k] && columns[k].some(t => Math.abs(t - o.top) < SCORE_ACC_MIN_DY)) k++;
+        (columns[k] = columns[k] || []).push(o.top);
+        if (k) scoreAddTranslateX(o.a, -SCORE_ACC_COL_W * k);
+      });
+    }
+    // Überhang der Spalte merken (am Step der aktiven Stimme) — die Druckansicht
+    // nutzt das, um ihr Zeilen-Sichtfenster am Zeilenanfang/-ende zu erweitern
+    let padL = 0, padR = 0;
+    entries.forEach(e => { const o = scoreStepOverhang(e.el); padL = Math.max(padL, o.left); padR = Math.max(padR, o.right); });
+    entries.forEach(e => { e.el.dataset.padL = padL; e.el.dataset.padR = padR; });
+  });
+
+  // Erste Note des Stücks: Platzbedarf links nur MERKEN. Angewendet wird er
+  // erst, wenn alle Tracks gezeichnet sind (scoreAlignFirstNotes) — und zwar
+  // gleich für ALLE Tracks und Stimmen, sonst laufen die Taktstriche der
+  // Tracks auseinander.
+  const barLines = [...timeline.querySelectorAll(':scope > .score-bar-line')];
+  const moveBar = (b, dx) => { b.style.left = `${(parseFloat(b.style.left) || 0) + dx}px`; };
+  const first = cols.get(0) || [];
+  timeline._scoreFirstCol = {
+    els: first.map(e => e.el),
+    need: first.length ? Math.max(...first.map(e => scoreStepOverhang(e.el).left)) : 0
+  };
+  // Letzte Note jeder Stimme: Step verbreitern, damit rechts ausgewichene Köpfe
+  // und Punkte nicht über den Schlussstrich hinausragen
+  const lastByVoice = new Map();
+  cols.forEach((entries, key) => entries.forEach(e => {
+    const cur = lastByVoice.get(e.vIdx);
+    if (!cur || key > cur.key) lastByVoice.set(e.vIdx, { key, el: e.el });
+  }));
+  lastByVoice.forEach(({ el }, vIdx) => {
+    const need = scoreStepOverhang(el).right;
+    if (need <= 0) return;
+    // Ende der aktiven Stimme VOR dem Verbreitern (Summe der Breiten; der
+    // Rand vorn kommt erst später in scoreAlignFirstNotes dazu)
+    const mainEnd = mainEls.reduce((sum, m) => sum + (parseFloat(m?.style.width) || 0), 0);
+    el.style.width = `${(parseFloat(el.style.width) || 0) + need + 3}px`;
+    // Schlussstrich der aktiven Stimme mitschieben — nur wenn er wirklich am
+    // Ende der letzten Note steht (bei unvollständigem letzten Takt gibt es keinen)
+    if (vIdx === activeIdx && el === mainEls[mainEls.length - 1]) {
+      barLines.forEach(b => { if (Math.abs((parseFloat(b.style.left) || 0) - (mainEnd - 1)) < 2) moveBar(b, need + 3); });
+    }
+  });
+}
+
+// Gleicher Abstand vor der ersten Note in ALLEN Tracks und Stimmen: größter
+// Bedarf aller Tracks wird überall angewendet, Editor-Taktstriche wandern mit.
+function scoreAlignFirstNotes(container) {
+  const timelines = [...container.querySelectorAll('.score-timeline')];
+  const need = Math.max(0, ...timelines.map(t => t._scoreFirstCol?.need || 0));
+  if (need <= 0) return;
+  const dx = need + 3;
+  timelines.forEach(t => {
+    (t._scoreFirstCol?.els || []).forEach(el => { el.style.marginLeft = `${dx}px`; });
+    t.querySelectorAll(':scope > .score-bar-line, :scope > .score-ottava').forEach(b => {
+      b.style.left = `${(parseFloat(b.style.left) || 0) + dx}px`;
+      if (b.dataset.x !== undefined) b.dataset.x = (parseFloat(b.dataset.x) || 0) + dx;
+    });
+  });
+}
+
+// ── N-tolen (Triolen …) ──────────────────────────────────────────────
+// Töne einer Unternote: neues Format sub.notes = [{p,a}, …] (Akkord), altes
+// Format sub.p/sub.a (Einzelton). sub.rest = Pause → keine Töne.
+function scoreSubNotesOf(sub) {
+  if (!sub || sub.rest) return [];
+  if (Array.isArray(sub.notes) && sub.notes.length) return sub.notes;
+  return sub.p ? [{ p: sub.p, a: sub.a ?? null }] : [];
+}
+// Zeichnet eine komplette N-tole (Köpfe, Akkorde, Vorzeichen, Hilfslinien,
+// Pausen, Hälse, Balken, Klammer mit Zahl) in einen Step-Container. Wird von
+// der Hauptstimme (scoreRender) UND den Zusatzstimmen (Overlay) benutzt.
+//   stemDownForced: true/false = Halsrichtung vorgegeben (mehrere Stimmen),
+//                   null = automatisch (eine Note auf/über Mittellinie → runter)
+//   restOff:        senkrechter Pausen-Versatz bei mehreren Stimmen
+function scoreRenderTupletInto(container, s, track, pMap, stepW, stemDownForced, restOff = 0) {
+  const nSub = s.subdivision;
+  const subW = stepW / nSub;
+  const yOf = nt => pMap[nt.p] ?? 70;
+  const subTones = s.subNotes.map(scoreSubNotesOf);
+  const allYs = subTones.flat().map(yOf);
+  const stemDown = (stemDownForced === true || stemDownForced === false)
+    ? stemDownForced
+    : allYs.some(y => y >= 80); // Standardregel für Balkengruppen
+  const noteheadIcon = stemDown ? NOTEHEAD_ONLY_DOWN : NOTEHEAD_ONLY;
+  const headCY = y => scoreNoteTopOffset(y, stemDown) + (stemDown ? 11 : 48);
+  const noteSubCount = subTones.filter(t => t.length).length;
+  const stems = []; // je Unternote mit Tönen: { x, yFar, yNear }
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  s.subNotes.forEach((sub, i) => {
+    const tones = subTones[i];
+    const baseLeft = i * subW;
+    // ── Pause innerhalb der N-tole ──
+    if (!tones.length) {
+      const r = document.createElement('div');
+      r.innerHTML = restIconsStaff[s.len] || restIconsStaff['8n'];
+      const el = r.firstChild;
+      el.style.bottom = '70px';
+      el.style.setProperty('left', (baseLeft + 4) + 'px', 'important');
+      if (restOff) el.style.translate = `0 ${restOff}px`;
+      container.appendChild(el);
+      return;
+    }
+    const ys = tones.map(yOf);
+    const dx = scoreChordDisplacement(ys, stemDown); // Sekunden im Akkord
+    const anyLeft = dx.some(d => d < 0);
+
+    // ── Vorzeichen: vor der Unternote, überlappende in Spalten gestaffelt ──
+    const accs = [];
+    tones.forEach((nt, k) => {
+      if (!nt.a) return;
+      const ac = document.createElement('div');
+      ac.innerHTML = svgAcc[nt.a];
+      const accEl = ac.firstChild;
+      if (!accEl) return;
+      accEl.classList.add('score-sub-acc-svg');
+      accEl.style.setProperty('left', (baseLeft - 3) + 'px', 'important');
+      accEl.style.setProperty('top', `${170 - ys[k]}px`, 'important');
+      container.appendChild(accEl);
+      accs.push({ el: accEl, top: 170 - ys[k] });
+    });
+    accs.sort((a, b) => a.top - b.top);
+    const accCols = [];
+    accs.forEach(o => {
+      let k = 0;
+      while (accCols[k] && accCols[k].some(t => Math.abs(t - o.top) < SCORE_ACC_MIN_DY)) k++;
+      (accCols[k] = accCols[k] || []).push(o.top);
+      const shift = -SCORE_ACC_COL_W * k + (anyLeft ? -SCORE_HEAD_SHIFT - 2 : 0);
+      if (shift) o.el.style.translate = `${shift}px 0`;
+    });
+
+    // ── Köpfe (+ Hilfslinien) ──
+    const leftPx = baseLeft + 6;
+    const hcs = ys.map(headCY);
+    // Kopf am Balken-Ende ("near") und am anderen Ende ("far")
+    const nearIdx = hcs.indexOf(stemDown ? Math.max(...hcs) : Math.min(...hcs));
+    tones.forEach((nt, k) => {
+      const nw = document.createElement('div');
+      // Steht in der ganzen N-tole nur EINE Unternote mit Tönen (Rest Pausen),
+      // gibt es keinen Balken → dieser Kopf bekommt Hals + Fähnchen als Icon
+      const useFullIcon = noteSubCount === 1 && k === nearIdx;
+      nw.innerHTML = useFullIcon ? scoreNoteIconSet(stemDown)[s.len] : noteheadIcon;
+      const noteSvg = nw.querySelector('svg');
+      if (!noteSvg) return;
+      noteSvg.classList.add('score-sub-note-svg');
+      noteSvg.style.setProperty('left', leftPx + 'px', 'important');
+      noteSvg.style.setProperty('top', scoreNoteTopOffset(ys[k], stemDown) + 'px', 'important');
+      container.appendChild(noteSvg);
+      if (dx[k]) scoreAddShiftedHead(container, noteSvg, dx[k], s.len, stemDown);
+      getLedgerLines(ys[k], track.clef).forEach(ly => {
+        const l = document.createElement('div');
+        l.className = 'score-ledger';
+        l.style.setProperty('left', (baseLeft + 2) + 'px', 'important');
+        l.style.top = `${169 - ly}px`;
+        container.appendChild(l);
+        if (dx[k]) {
+          const l2 = l.cloneNode();
+          l2.style.translate = `${dx[k]}px 0`;
+          container.appendChild(l2);
+        }
+      });
+    });
+    stems.push({
+      x: stemDown ? (leftPx - 1) : (leftPx + 11.0),
+      yFar:  stemDown ? Math.min(...hcs) : Math.max(...hcs),
+      yNear: hcs[nearIdx]
+    });
+  });
+
+  // ── Hälse + Balken ──
+  let beamYUsed = null; // für die Klammer: nie mit dem Balken überlappen
+  if (stems.length >= 2 || (stems.length === 1 && stems[0].yFar !== stems[0].yNear)) {
+    const dirSign = stemDown ? 1 : -1;
+    const stemLen = 45;
+    const beamLevel = BEAM_LEVELS[s.len] || 1;
+    const beamSvg = document.createElementNS(svgNS, 'svg');
+    beamSvg.setAttribute('width', stepW);
+    beamSvg.setAttribute('height', 180);
+    beamSvg.style.cssText = 'position:absolute;top:0;left:0;overflow:visible;pointer-events:none;z-index:14';
+    const mkLine = (x1, y1, x2, y2, w) => {
+      const l = document.createElementNS(svgNS, 'line');
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+      l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+      l.setAttribute('stroke', '#000');
+      l.setAttribute('stroke-width', w);
+      beamSvg.appendChild(l);
+    };
+    if (stems.length >= 2) {
+      const beamY = stemDown
+        ? Math.max(...stems.map(p => p.yNear)) + stemLen
+        : Math.min(...stems.map(p => p.yNear)) - stemLen;
+      beamYUsed = beamY;
+      stems.forEach(p => mkLine(p.x, p.yFar, p.x, beamY, 2.2)); // Hals vom äußersten Kopf
+      const x1 = stems[0].x, x2 = stems[stems.length - 1].x;
+      mkLine(x1, beamY, x2, beamY, 5);
+      for (let lvl = 2; lvl <= beamLevel; lvl++) {
+        const off = -dirSign * (lvl - 1) * 8;
+        mkLine(x1, beamY + off, x2, beamY + off, 4);
+      }
+    } else {
+      // nur eine Unternote mit Akkord: Hals kommt aus dem Icon, hier nur die
+      // Verbindung vom äußersten Kopf zum Kopf mit Hals
+      mkLine(stems[0].x, stems[0].yFar, stems[0].x, stems[0].yNear, 2.2);
+    }
+    container.appendChild(beamSvg);
+  }
+
+  // ── Klammer mit Zahl (über den Noten bei Hals hoch, darunter bei Hals runter) ──
+  const ysForBracket = allYs.length ? allYs : [70];
+  const highestNoteTop = 122 - Math.max(...ysForBracket);
+  const lowestNoteTop  = 122 - Math.min(...ysForBracket);
+  let bracketTop = stemDown ? lowestNoteTop + 90 : highestNoteTop - 15;
+  // Bei Akkorden/tiefen Tönen kann der Balken weiter außen liegen → Klammer
+  // dann jenseits des Balkens setzen (bei einfachen Triolen ändert sich nichts)
+  if (beamYUsed !== null) {
+    bracketTop = stemDown ? Math.max(bracketTop, beamYUsed + 4) : Math.min(bracketTop, beamYUsed - 24);
+  }
+  // Kein Platz mehr auf der Balkenseite (Zeile ist 180px hoch, darunter/darüber
+  // wird abgeschnitten) → Klammer auf die Kopfseite setzen. Kopfmitte = 170 - y.
+  let bracketBelow = stemDown;
+  if (stemDown && bracketTop + 18 > 178) {
+    bracketBelow = false;
+    bracketTop = (164 - Math.max(...ysForBracket)) - 22;   // über dem höchsten Kopf
+  } else if (!stemDown && bracketTop < 0) {
+    bracketBelow = true;
+    bracketTop = (176 - Math.min(...ysForBracket)) + 2;    // unter dem tiefsten Kopf
+  }
+  const brW = ((nSub - 1) * subW) + 12;
+  const bracket = document.createElementNS(svgNS, 'svg');
+  bracket.setAttribute('class', 'score-tuplet-bracket');
+  bracket.setAttribute('width', brW);
+  bracket.setAttribute('height', 20);
+  bracket.style.position = 'absolute';
+  bracket.style.left = '0';
+  bracket.style.top = bracketTop + 'px';
+  bracket.style.pointerEvents = 'none';
+  bracket.style.zIndex = '15';
+  bracket.style.overflow = 'visible'; // sonst wird die Zahl am SVG-Rand abgeschnitten
+  const path = document.createElementNS(svgNS, 'path');
+  // fill="none" als Attribut: die Druck-Regel für Zusatzstimmen (schwarz
+  // füllen, außer fill="none") würde die Klammer sonst zum Balken füllen
+  path.setAttribute('fill', 'none');
+  // Hals runter: Zahl IN der Klammerlinie (Lücke in der Mitte) statt darunter —
+  // unter dem Balken ist die Zeile oft schon zu Ende und die Zahl wurde abgeschnitten
+  const gap = 7;
+  path.setAttribute('d', bracketBelow
+    ? `M 4 4 L 4 12 L ${brW / 2 - gap} 12 M ${brW / 2 + gap} 12 L ${brW - 4} 12 L ${brW - 4} 4`
+    : `M 4 16 L 4 8 L ${brW - 4} 8 L ${brW - 4} 16`);
+  bracket.appendChild(path);
+  const num = document.createElementNS(svgNS, 'text');
+  num.setAttribute('x', brW / 2);
+  num.setAttribute('y', bracketBelow ? 16 : 6);
+  num.setAttribute('font-family', 'Georgia, serif');
+  num.setAttribute('font-style', 'italic');
+  num.setAttribute('text-anchor', 'middle');
+  num.textContent = nSub;
+  bracket.appendChild(num);
+  container.appendChild(bracket);
+}
+
+// ── Oktavierung beim LESEN (8va / 8vb) ───────────────────────────────
+// step.ottava = 1 (8va: klingt eine Oktave höher als notiert) bzw. -1 (8vb).
+// Gespeichert bleibt die ECHTE Tonhöhe (Wiedergabe/Transponieren unverändert);
+// nur die Darstellung rückt eine Oktave (7 Stufen × 5px = 35px) zurück.
+const SCORE_OTTAVA_PX = 35;
+const _scoreOttavaMaps = new WeakMap();
+function scoreOttavaMap(pMap, ott) {
+  if (!ott) return pMap;
+  let byOtt = _scoreOttavaMaps.get(pMap);
+  if (!byOtt) { byOtt = {}; _scoreOttavaMaps.set(pMap, byOtt); }
+  if (!byOtt[ott]) {
+    byOtt[ott] = new Proxy({}, { get: (_, k) => {
+      const y = pMap[k];
+      return typeof y === 'number' ? y - SCORE_OTTAVA_PX * ott : y;
+    } });
+  }
+  return byOtt[ott];
+}
+// Klammern "8va - - -┐" (über dem System) bzw. "8vb - - -┘" (darunter) über
+// aufeinanderfolgende Steps einer Stimme mit gleichem ottava-Wert zeichnen.
+// Liegen direkt in der Timeline (x = Summe der Step-Breiten); der Abstand vor
+// der ersten Note wird in scoreAlignFirstNotes mitverschoben.
+function scoreDrawOttavaBrackets(track, timeline, pMapBase) {
+  const voices = [];
+  const mainEls = [];
+  timeline.querySelectorAll(':scope > .score-step').forEach(el => { mainEls[+el.dataset.sidx] = el; });
+  voices.push({ data: track.data, els: mainEls });
+  (track.voices || []).forEach((v, vIdx) => {
+    if (vIdx === (track.activeVoiceIdx ?? 0)) return;
+    const ov = timeline.querySelector(`.score-voice-overlay[data-voice-idx="${vIdx}"]`);
+    if (!ov) return;
+    const els = [];
+    ov.querySelectorAll('.score-voice-step').forEach(el => { els[+el.dataset.sidx] = el; });
+    voices.push({ data: v.data, els });
+  });
+  voices.forEach(({ data, els }) => {
+    let x = 0, run = null;
+    const flush = () => {
+      if (!run) return;
+      const up = run.ott > 0;
+      const ys = run.ys.length ? run.ys : [70];
+      const top = up
+        ? Math.max(4, Math.min(...ys.map(y => 164 - y)) - 34)
+        : Math.min(160, Math.max(...ys.map(y => 176 - y)) + 24);
+      const b = document.createElement('div');
+      b.className = 'score-ottava ' + (up ? 'score-ottava-up' : 'score-ottava-down');
+      b.dataset.x = run.x0; b.dataset.w = run.w;
+      b.style.left = `${run.x0}px`;
+      b.style.top = `${top}px`;
+      b.style.width = `${Math.max(16, run.w - 4)}px`;
+      const lbl = document.createElement('span');
+      lbl.className = 'score-ottava-label';
+      lbl.textContent = up ? '8va' : '8vb';
+      b.appendChild(lbl);
+      timeline.appendChild(b);
+      run = null;
+    };
+    (data || []).forEach((st, i) => {
+      const w = parseFloat(els[i]?.style.width) || 0;
+      const ott = st.ottava || 0;
+      if (run && ott !== run.ott) flush();
+      if (ott) {
+        if (!run) run = { ott, x0: x, w: 0, ys: [] };
+        run.w += w;
+        const pm = scoreOttavaMap(pMapBase, ott);
+        const tones = (st.subdivision > 1 && st.subNotes?.length)
+          ? st.subNotes.flatMap(scoreSubNotesOf)
+          : (st.rest ? [] : (st.notes || []));
+        tones.forEach(n => run.ys.push(pm[n.p] ?? 70));
+      }
+      x += w;
+    });
+    flush();
+  });
+}
+// Auswahl auf 8va (dir=1) / 8vb (dir=-1) setzen; sind schon alle so → entfernen
+window.scoreSelToggleOttava = function(dir) {
+  const keys = [...scoreSelection];
+  if (!keys.length) return;
+  const steps = keys.map(k => { const [t, i] = k.split('_').map(Number); return scoreTracks[t]?.data[i]; }).filter(Boolean);
+  const allSet = steps.every(st => st.ottava === dir);
+  steps.forEach(st => { if (allSet) delete st.ottava; else st.ottava = dir; });
+  scoreRender();
+  if (typeof scoreAutoSave === 'function') scoreAutoSave();
+};
+
+// Senkrechter Versatz für Pausen bei mehreren Stimmen in einem System
+// (Klavierstil): obere Stimme (Index 0) nach oben, alle weiteren nach unten —
+// passend zur Stielrichtung in scoreStemIsDown. 20px = 2 Linienabstände, damit
+// ganze/halbe Pausen weiterhin an bzw. auf einer Linie sitzen.
+function scoreRestVoiceOffset(track, voiceIdx) {
+  if (!track.voices || track.voices.length < 2) return 0;
+  return voiceIdx > 0 ? 20 : -20;
+}
 function scoreStemIsDown(track, voiceIdx, y) {
   if (track.voices && track.voices.length >= 2) return voiceIdx > 0;
   return y >= SCORE_MIDDLE_LINE_Y;
@@ -10309,9 +10992,24 @@ function midiToNoteInKey(midi, targetKey, clef) {
 // UND die Teilnoten von N-tolen (step.subNotes).
 function scoreForEachPitch(step, fn) {
   (step.notes || []).forEach(fn);
-  (step.subNotes || []).forEach(n => { if (n && n.p) fn(n); });
-  }
+  (step.subNotes || []).forEach(sub => {
+    if (!sub || sub.rest) return;
+    if (Array.isArray(sub.notes) && sub.notes.length) {
+      sub.notes.forEach(fn);
+      // p/a (erster Ton) für alten Code synchron halten
+      sub.p = sub.notes[0].p; sub.a = sub.notes[0].a ?? null;
+    } else if (sub.p) {
+      fn(sub);
+    }
+  });
+}
 // Transponiert alle Noten eines Tracks von oldKey nach newKey.
+// Alle Steps eines Tracks über ALLE Stimmen (nicht nur die aktive) — für
+// Aktionen, die den ganzen Track betreffen (Tonart, Oktavierung)
+function scoreAllVoiceSteps(track) {
+  if (Array.isArray(track.voices) && track.voices.length) return track.voices.flatMap(v => v.data || []);
+  return track.data || [];
+}
 function transposeTrackToKey(track, oldKey, newKey) {
   const semitoneShift = (KEY_ROOT_MIDI[newKey] ?? 0) - (KEY_ROOT_MIDI[oldKey] ?? 0);
   if (semitoneShift === 0) return;
@@ -10320,7 +11018,7 @@ function transposeTrackToKey(track, oldKey, newKey) {
   if (shift > 6)  shift -= 12;
   if (shift < -6) shift += 12;
 
-  track.data.forEach(step => {
+  scoreAllVoiceSteps(track).forEach(step => {
     scoreForEachPitch(step, n => {
       const midi    = noteToMidi(n.p, n.a);
       const newMidi = midi + shift;
@@ -10341,28 +11039,32 @@ window.scoreDuplicateTrack = function(tIdx) {
   scoreRender();
 };
 
-window.scoreOctaveShift = function(tIdx, direction) {
+// Tonhöhe verschieben um 'semis' Halbtöne (±1 chromatisch, ±12 Oktave):
+// Sind in diesem Track Noten ausgewählt → nur diese, sonst die ganze AKTIVE
+// Stimme (andere Stimmen bleiben unberührt).
+window.scoreShiftPitch = function(tIdx, semis) {
   const track = scoreTracks[tIdx];
   if (!track) return;
-  // Grenze am tatsächlich darstellbaren Bereich des Schlüssels ausrichten
-  // (nicht an der generischen MIDI-Grenze 0-127) — sonst konnten Noten durch
-  // mehrfaches Verschieben außerhalb des von PITCH_RANGE_T/B abgedeckten
-  // Bereichs (C2-C7 Violin- bzw. C1-C6 Bassschlüssel) landen und wurden dann
-  // nicht mehr korrekt dargestellt ("Button funktioniert nicht zuverlässig").
+  const prefix = `${tIdx}_`;
+  const selIdx = [...scoreSelection].filter(k => k.startsWith(prefix)).map(k => +k.slice(prefix.length));
+  const steps = selIdx.length ? selIdx.map(i => track.data[i]).filter(Boolean) : track.data;
   const range   = track.clef === 'bass' ? PITCH_RANGE_B : PITCH_RANGE_T;
   const minMidi = noteToMidi(range[0], null);
   const maxMidi = noteToMidi(range[range.length - 1], null);
-  track.data.forEach(step => {
+  steps.forEach(step => {
     if (step.rest) return;
     scoreForEachPitch(step, n => {
-      const midi    = noteToMidi(n.p, n.a);
-      const newMidi = midi + direction * 12;
+      const newMidi = noteToMidi(n.p, n.a) + semis;
       if (newMidi < minMidi || newMidi > maxMidi) return; // außerhalb des darstellbaren Bereichs
       const { p, a } = midiToNoteInKey(newMidi, track.key ?? 'C-Dur', track.clef);
       n.p = p; n.a = a;
     });
   });
   scoreRender();
+};
+window.scoreOctaveShift = function(tIdx, direction) {
+  // jetzt ebenfalls auswahlabhängig (nur ausgewählte Noten, sonst aktive Stimme)
+  return scoreShiftPitch(tIdx, direction * 12);
 };
 async function forceAppFullscreenLandscape() {
   try {
@@ -10381,7 +11083,8 @@ window.scoreChangeKey = async function(tIdx, newKey, selectEl) {
   const oldKey = track.key ?? 'C-Dur';
   if (oldKey === newKey) return;
 
-  const hasNotes = track.data.some(s => !s.rest && s.notes.length > 0);
+  // Noten in IRGENDEINER Stimme? (sonst würde nur die aktive geprüft)
+  const hasNotes = scoreAllVoiceSteps(track).some(s => !s.rest && (s.notes?.length > 0 || s.subNotes?.length > 0));
   
   if (hasNotes) {
     // NEU: Custom Modal statt nativem confirm()
@@ -10561,7 +11264,7 @@ function scoreRowBarStarts(row) {
   const tl = row.querySelector('.score-timeline');
   const base = tl ? tl.offsetLeft : 0;
   const starts = [base];
-  if (tl) tl.querySelectorAll('.score-bar-line').forEach(b => starts.push(base + parseFloat(b.style.left) + 1));
+  if (tl) tl.querySelectorAll('.score-bar-line:not(.score-bar-error)').forEach(b => starts.push(base + parseFloat(b.style.left) + 1));
   starts.sort((a, b) => a - b);
   return starts;
 }
@@ -11258,6 +11961,13 @@ scoreTracks.forEach(t => {
   if (scorePlayTrackFilter === tIdx) scoreStopPlay();
 }, true);
     const octDownBtn = makeCompactBtn('8↓', () => scoreOctaveShift(tIdx, -1));
+    // chromatisch ±1 Halbton (ausgewählte Noten, sonst ganze aktive Stimme)
+    const semiUpBtn   = makeCompactBtn('½↑', () => scoreShiftPitch(tIdx, 1));
+    const semiDownBtn = makeCompactBtn('½↓', () => scoreShiftPitch(tIdx, -1));
+    semiUpBtn.title   = 'Halbton höher (Auswahl oder ganze Stimme)';
+    semiDownBtn.title = 'Halbton tiefer (Auswahl oder ganze Stimme)';
+    octUpBtn.title    = 'Oktave höher (Auswahl oder ganze Stimme)';
+    octDownBtn.title  = 'Oktave tiefer (Auswahl oder ganze Stimme)';
     const dupBtn = makeCompactBtn('⧉', () => scoreDuplicateTrack(tIdx));
     const delTrackBtn = tIdx > 0 ? makeCompactBtn('✕', () => { scoreTracks.splice(tIdx,1); scoreRender(); }, true) : null;
 
@@ -11272,7 +11982,7 @@ scoreTracks.forEach(t => {
     [
   trackLabel, clefSel, keySel, tsGroup, layerSel, voiceSel,
   addVoiceBtn, renameVoiceBtn, delVoiceBtn, addStepBtn,
-  playBtn, playCursorBtn,stopTrackBtn, octUpBtn, octDownBtn, dupBtn, delTrackBtn
+  playBtn, playCursorBtn,stopTrackBtn, semiUpBtn, semiDownBtn, octUpBtn, octDownBtn, dupBtn, delTrackBtn
 ].filter(Boolean).forEach(el => hdr.appendChild(el));
     // Editor-Inline-Container (für Step-Bearbeitung, wird bei Klick eingeblendet)
     const editorContainer = document.createElement('div');
@@ -11327,6 +12037,7 @@ scoreTracks.forEach(t => {
     // Taktart
     const tsNum = track.timeSigNum ?? 4, tsDen = track.timeSigDen ?? 4;
     const tsArea = document.createElement('div');
+    tsArea.className = 'score-time-sig'; // Klasse, damit der Druck die Taktart klonen kann
     tsArea.style.cssText = 'flex-shrink:0;width:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;background-color:#fff;border-right:1px solid rgba(0,0,0,0.15);background-image:linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px);background-repeat:repeat-x;background-position:0 70px,0 80px,0 90px,0 100px,0 110px;background-size:100% 1px';
     tsArea.innerHTML = `<svg viewBox="0 0 28 50" height="50" width="28">
       <text x="14" y="24" text-anchor="middle" font-family="serif" font-size="22" font-weight="bold" fill="#000">${tsNum}</text>
@@ -11365,7 +12076,9 @@ acc += stepDur;
       });
     }
 
+    const pMapTrack = pMap; // Basis-Tonhöhen; je Step ggf. um eine Oktave versetzt (8va/8vb)
     track.data.forEach((s, sIdx) => {
+      const pMap = scoreOttavaMap(pMapTrack, s.ottava);
       const step = document.createElement('div');
       step.className = 'score-step';
       step.dataset.sidx = sIdx;
@@ -11535,159 +12248,22 @@ step.style.width = stepW + 'px';
 
       // Noteninhalt
       if (s.rest) {
+        // bei mehreren Stimmen nach oben/unten versetzen (siehe scoreRestVoiceOffset)
+        const restOff = scoreRestVoiceOffset(track, track.activeVoiceIdx ?? 0);
         const r = document.createElement('div');
         r.innerHTML = restIconsStaff[s.len];
         r.firstChild.style.bottom = '70px';
+        if (restOff) r.firstChild.style.translate = `0 ${restOff}px`;
         step.appendChild(r.firstChild);
         if (s.dot) {
           const d = document.createElement('div');
-          d.className = 'score-dot'; d.style.top = '78px'; step.appendChild(d);
+          d.className = 'score-dot'; d.style.top = `${78 + restOff}px`; step.appendChild(d);
         }
       } else if (s.subdivision && s.subdivision > 1 && s.subNotes && s.subNotes.length) {
-        // ── DEBUG ────────────────────────────────────────────
-        console.log('Tuplet render: subdiv=', s.subdivision, 'len=', s.len, 'stepW=', stepW);
-        // ─────────────────────────────────────────────────────
-
-        const subW = stepW / s.subdivision;
-        console.log('subW=', subW, 'subNotes=', s.subNotes.length);
-
-        // Stielrichtung EINMAL für die ganze Gruppe bestimmen
-        // Standard-Notenregel für Balkengruppen: Sobald EINE Note auf/über der
-// Mittellinie liegt, gehen ALLE Stiele nach unten.
-const MIDDLE = 80;
-const anyOnOrAbove = s.subNotes.some(sub => (pMap[sub.p] ?? 70) >= MIDDLE);
-// Bei ≥2 Stimmen auf einem Track entscheidet weiterhin die Stimmennummer.
-const stemDown = (track.voices && track.voices.length >= 2)
-  ? track.activeVoiceIdx > 0
-  : anyOnOrAbove;
-        const noteheadIcon = stemDown ? NOTEHEAD_ONLY_DOWN : NOTEHEAD_ONLY;
-
-        const headPositions = [];
-
-        s.subNotes.forEach((sub, i) => {
-          const y = pMap[sub.p] ?? 70;
-          const topOffset = scoreNoteTopOffset(y, stemDown);
-
-          // Vorzeichen
-          if (sub.a) {
-            const ac = document.createElement('div');
-            ac.innerHTML = svgAcc[sub.a];
-            const accEl = ac.firstChild; // NEU: Da es jetzt ein Span ist, nicht mehr querySelector('svg')
-            if (accEl) {
-              accEl.classList.add('score-sub-acc-svg');
-              accEl.style.setProperty('left', (i * subW -3) + 'px', 'important');
-              accEl.style.setProperty('top', `${170-y}px`, 'important');
-              step.appendChild(accEl);
-            }
-              }
-          // Notenkopf OHNE Hals
-          const nw = document.createElement('div');
-          nw.innerHTML = noteheadIcon;
-          const noteSvg = nw.querySelector('svg');
-          if (noteSvg) {
-            noteSvg.classList.add('score-sub-note-svg');
-            const leftPx = i * subW + 6;
-            noteSvg.style.setProperty('left', leftPx + 'px', 'important');
-            noteSvg.style.setProperty('top', topOffset + 'px', 'important');
-            step.appendChild(noteSvg);
-
-            const headStemX = stemDown ? (leftPx - 1) : (leftPx + 11.0);/*neu x*/
-            const headCenterY = topOffset + (stemDown ? 11 : 48);
-            headPositions.push({ x: headStemX, y: headCenterY });
-          }
-
-          getLedgerLines(y, track.clef).forEach(ly => {
-  const l = document.createElement('div');
-  l.className = 'score-ledger';
-  l.style.setProperty('left', (i * subW + 2) + 'px', 'important');
-  l.style.top = `${169 - ly}px`;
-  step.appendChild(l);
-});
-        });
-
-        // ── Stiele + Balken zeichnen ─────────────────────────────
-        if (headPositions.length >= 2) {
-          const beamSvgNS = 'http://www.w3.org/2000/svg';
-          const dirSign = stemDown ? 1 : -1;
-          const stemLen = 45;
-          const beamLevel = BEAM_LEVELS[s.len] || 1;
-
-          const minHeadY = Math.min(...headPositions.map(p => p.y));
-          const maxHeadY = Math.max(...headPositions.map(p => p.y));
-          const beamY = stemDown
-            ? maxHeadY + stemLen
-            : minHeadY - stemLen;
-
-          const beamSvg = document.createElementNS(beamSvgNS, 'svg');
-          beamSvg.setAttribute('width', stepW);
-          beamSvg.setAttribute('height', 180);
-          beamSvg.style.cssText = 'position:absolute;top:0;left:0;overflow:visible;pointer-events:none;z-index:14';
-
-          const mkLine = (x1, y1, x2, y2, w) => {
-            const l = document.createElementNS(beamSvgNS, 'line');
-            l.setAttribute('x1', x1); l.setAttribute('y1', y1);
-            l.setAttribute('x2', x2); l.setAttribute('y2', y2);
-            l.setAttribute('stroke', '#000');
-            l.setAttribute('stroke-width', w);
-            beamSvg.appendChild(l);
-          };
-
-          headPositions.forEach(p => {
-            mkLine(p.x, p.y, p.x, beamY, 2.2);
-          });
-
-          mkLine(headPositions[0].x, beamY,
-                 headPositions[headPositions.length - 1].x, beamY, 5);
-
-          for (let lvl = 2; lvl <= beamLevel; lvl++) {
-            const offset = -dirSign * (lvl - 1) * 8;
-            mkLine(headPositions[0].x, beamY + offset,
-                   headPositions[headPositions.length - 1].x, beamY + offset, 4);
-          }
-
-          step.appendChild(beamSvg);
-}
-        // Klammerposition aus höchster Note
-        const yValues = s.subNotes.map(sub => pMap[sub.p] ?? 70);
-const maxY = Math.max(...yValues);
-const minY = Math.min(...yValues);
-const highestNoteTop = 122 - maxY;
-const lowestNoteTop  = 122 - minY;
-
-// Klammer über den Noten bei Stiel-hoch, unter den Noten bei Stiel-runter
-const bracketTop = stemDown
-  ? lowestNoteTop + 90
-  : highestNoteTop - 15;
-        console.log('bracketTop=', bracketTop, '(highest note top=', highestNoteTop + ')');
-
-        const svgNS = 'http://www.w3.org/2000/svg';
-        const brW = ((s.subdivision - 1) * subW) + 12;
-        const bracket = document.createElementNS(svgNS, 'svg');
-        bracket.setAttribute('class', 'score-tuplet-bracket');
-        bracket.setAttribute('width', brW);
-        bracket.setAttribute('height', 20);
-        bracket.style.position = 'absolute';
-        bracket.style.left = '0';
-        bracket.style.top = bracketTop + 'px';
-        bracket.style.pointerEvents = 'none';
-        bracket.style.zIndex = '15';
-
-        const p = document.createElementNS(svgNS, 'path');
-p.setAttribute('d', stemDown
-  ? `M 4 4 L 4 12 L ${brW - 4} 12 L ${brW - 4} 4`
-  : `M 4 16 L 4 8 L ${brW - 4} 8 L ${brW - 4} 16`);
-bracket.appendChild(p);
-
-const num = document.createElementNS(svgNS, 'text');
-num.setAttribute('x', brW / 2);
-num.setAttribute('y', stemDown ? 22 : 6);
-        num.setAttribute('font-family', 'Georgia, serif');
-num.setAttribute('font-style', 'italic');
-        num.setAttribute('text-anchor', 'middle');
-        num.textContent = s.subdivision;
-        bracket.appendChild(num);
-
-        step.appendChild(bracket);
+        // N-tole (auch mit Akkorden und Pausen) — gemeinsame Zeichenfunktion
+        const tupStemDown = (track.voices && track.voices.length >= 2) ? (track.activeVoiceIdx ?? 0) > 0 : null;
+        scoreRenderTupletInto(step, s, track, pMap, stepW, tupStemDown,
+          scoreRestVoiceOffset(track, track.activeVoiceIdx ?? 0));
               } else {
         // 1. Stielrichtung für den GESAMTEN Akkord bestimmen
         let stemDown = false;
@@ -11716,8 +12292,14 @@ num.setAttribute('font-style', 'italic');
 
         let stemNoteSvg = null; // Hier merken wir uns das SVG der Note, die den Hals zeichnet
 
-        s.notes.forEach(n => {
+        // Sekunden im Akkord: seitliches Ausweichen der Köpfe vorab berechnen
+        const chordDx = scoreChordDisplacement(s.notes.map(n => pMap[n.p] ?? 70), stemDown);
+        const chordAnyLeft  = chordDx.some(d => d < 0);
+        const chordAnyRight = chordDx.some(d => d > 0);
+
+        s.notes.forEach((n, ni) => {
           const y = pMap[n.p] ?? 70;
+          const headDx = chordDx[ni];
           
           // 3. Die Note, die den Hals (und die Fahne) bekommt
           const isStemNote = stemDown ? (y === highestY) : (y === lowestY);
@@ -11727,6 +12309,8 @@ num.setAttribute('font-style', 'italic');
             ac.innerHTML = svgAcc[n.a];
             /*ac.firstChild.style.top = `${n.a === '#' ? 142-y : 150-y}px`;*/
             ac.firstChild.style.top = `${170 - y}px`;
+            // links ausgewichene Köpfe: Vorzeichen des Akkords mit nach links
+            if (chordAnyLeft) ac.firstChild.style.translate = `${-SCORE_HEAD_SHIFT}px 0`;
             step.appendChild(ac.firstChild);
           }
           
@@ -11756,15 +12340,20 @@ num.setAttribute('font-style', 'italic');
             nw.firstChild.classList.add('score-beam-anchor');
             if (stemDown) nw.firstChild.classList.add('score-stem-down');
           }
-          step.appendChild(nw.firstChild);
+          const headSvg = nw.firstChild;
+          step.appendChild(headSvg);
+          if (headDx) scoreAddShiftedHead(step, headSvg, headDx, s.len, stemDown);
           
           if (s.dot) {
             const d = document.createElement('div');
-            d.className = 'score-dot'; d.style.top = `${165-y}px`; step.appendChild(d);
+            d.className = 'score-dot'; d.style.top = `${165-y}px`;
+            if (chordAnyRight) d.style.left = `${40 + SCORE_HEAD_SHIFT}px`; // Punkte hinter die ausgewichenen Köpfe
+            step.appendChild(d);
           }
           getLedgerLines(y, track.clef).forEach(ly => {
             const l = document.createElement('div');
             l.className = 'score-ledger'; l.style.top = `${169 - ly}px`; step.appendChild(l);
+            if (headDx) scoreAddShiftedLedger(step, ly, headDx);
           });
         });
 
@@ -11818,6 +12407,7 @@ num.setAttribute('font-style', 'italic');
 
       let actualDur = DUR_MAP[s.len] * (s.dot ? 1.5 : 1);
 if (s.subdivision && s.subdivision > 1) actualDur *= 2;
+const prevDurSum = durSum;
 durSum += actualDur;
 totalX += stepW;
 
@@ -11827,6 +12417,17 @@ totalX += stepW;
         b.className = 'score-bar-line';
         b.style.left = `${totalX - 1}px`;
         timeline.appendChild(b);
+      } else {
+        // Note reicht über den Taktstrich hinaus → roter Strich an der Stelle,
+        // wo der Takt eigentlich enden müsste (Takt überfüllt)
+        const barEnd = (Math.floor(prevDurSum / beatsPerBar + 1e-9) + 1) * beatsPerBar;
+        if (durSum > barEnd + 1e-6) {
+          const b = document.createElement('div');
+          b.className = 'score-bar-line score-bar-error';
+          b.title = 'Takt überfüllt: diese Note reicht über den Taktstrich';
+          b.style.left = `${totalX - stepW + stepW * ((barEnd - prevDurSum) / actualDur) - 1}px`;
+          timeline.appendChild(b);
+        }
       }
     });
 
@@ -11860,6 +12461,41 @@ totalX += stepW;
         }
       });
     }
+    // Taktstriche auch dort zeichnen, wo nur eine ANDERE Stimme weiterläuft:
+    // Ist die aktive Stimme kürzer (z. B. 2. Stimme noch nicht fertig), kommen
+    // die Taktstriche hinter ihrem Ende von der längsten Zusatzstimme.
+    if (track.voices && track.voices.length > 1) {
+      const stepDur = st => (DUR_MAP[st.len] || 1) * (st.dot ? 1.5 : 1) * ((st.subdivision > 1) ? 2 : 1);
+      const mainDur = track.data.reduce((sum, st) => sum + stepDur(st), 0);
+      let longest = null, longestDur = mainDur;
+      track.voices.forEach((v, vIdx) => {
+        if (vIdx === track.activeVoiceIdx) return;
+        const d = v.data.reduce((sum, st) => sum + stepDur(st), 0);
+        if (d > longestDur + 1e-6) { longest = vIdx; longestDur = d; }
+      });
+      const ov = longest !== null && timeline.querySelector(`.score-voice-overlay[data-voice-idx="${longest}"]`);
+      if (ov) {
+        let t = 0, x = 0;
+        track.voices[longest].data.forEach((st, i) => {
+          t += stepDur(st);
+          x += parseFloat(ov.children[i]?.style.width) || 0;
+          if (t > mainDur + 1e-6 && Math.round(t * 1000) % Math.round(beatsPerBar * 1000) === 0) {
+            const b = document.createElement('div');
+            b.className = 'score-bar-line';
+            b.style.left = `${x - 1}px`;
+            timeline.appendChild(b);
+          }
+        });
+      }
+    }
+    try { scoreDrawOttavaBrackets(track, timeline, pMap); } catch (err) { console.error('8va-Klammer fehlgeschlagen', err); }
+    // Sekunden zwischen Stimmen ausweichen + Vorzeichen staffeln (eigener try:
+    // ein Fehler hier darf das Zeichnen des Tracks nicht abbrechen)
+    try {
+      scoreResolveVoiceCollisions(track, timeline, pMap);
+    } catch (err) {
+      console.error('Stimmen-Ausweichen fehlgeschlagen für Track', tIdx, err);
+    }
 
     row.appendChild(timeline);
 
@@ -11875,6 +12511,9 @@ totalX += stepW;
 
     container.appendChild(unit);
   });
+
+  // Abstand vor der ersten Note über alle Tracks angleichen (Taktstriche bündig)
+  try { scoreAlignFirstNotes(container); } catch (err) { console.error('Erste-Note-Abstand fehlgeschlagen', err); }
 
   // Editor wiederherstellen
   if (scoreActive) scoreRenderEditor(scoreActive.tIdx, scoreActive.sIdx);
@@ -13089,6 +13728,23 @@ window.scoreAddTrack = function() {
 };
 
 // ── Klaviatur-Eingabe-Modus ───────────────────────────────────
+// ── Kompaktmodus (Track-Header + Piano aus/ein) ────────────────
+const SCORE_COMPACT_KEY = 'ensemble_score_compact';
+function scoreApplyCompact(on) {
+  const p = document.getElementById('scorePanel');
+  if (p) p.classList.toggle('score-compact', !!on);
+  const b = document.getElementById('scoreCompactBtn');
+  if (b) { b.classList.toggle('active', !!on); b.textContent = on ? '⛶ Kompakt: AN' : '⛶ Kompakt'; }
+}
+window.scoreToggleCompact = function() {
+  const p = document.getElementById('scorePanel');
+  const on = !(p && p.classList.contains('score-compact'));
+  scoreApplyCompact(on);
+  try { localStorage.setItem(SCORE_COMPACT_KEY, on ? '1' : '0'); } catch(e) {}
+};
+try { scoreApplyCompact(localStorage.getItem(SCORE_COMPACT_KEY) === '1'); } catch(e) {}
+
+
 window.scoreToggleKbInput = function() {
   scoreKbInput = !scoreKbInput;
   const btn = document.getElementById('scoreKbInputBtn');
@@ -13372,7 +14028,8 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
             if (scorePlayTimer === null || runId !== scorePlayRunId) return;
             engine.ensureChannel(layerId, sfIdx, pIdx);
 
-            s.subNotes.forEach((sub, i) => {
+            // jede Unternote: alle Töne gleichzeitig (Akkord), Pausen spielen nichts
+            s.subNotes.flatMap((sub, i) => scoreSubNotesOf(sub).map(nt => ({ nt, i }))).forEach(({ nt: sub, i }) => {
               const offsetMs = i * subDurMs;
               const midi = noteToMidi(sub.p, sub.a) + globalTranspose + (layer?.transpose ?? 0) + (track.pitchOffset ?? 0);
               if (midi < 0 || midi > 127) return;
@@ -13540,6 +14197,13 @@ try {
     if (!scorePrintSettings.pageFormat) scorePrintSettings.pageFormat = 'a4-landscape';
   }
 } catch(e) {}
+// Abstand zwischen den Tracks im Druck in % der normalen Zeilenhöhe (180px)
+if (typeof scorePrintSettings.rowH !== 'number') scorePrintSettings.rowH = 100;
+// Anzeige im Druck: Taktzahlen ('line' = nur am Zeilenanfang, 'all' = jeder Takt,
+// 'off'), Velocity-Zahlen und Spurnamen (T1 · L9 · …) ein/aus
+if (!['line', 'all', 'off'].includes(scorePrintSettings.barNums)) scorePrintSettings.barNums = 'line';
+if (typeof scorePrintSettings.showVel !== 'boolean') scorePrintSettings.showVel = false;
+if (typeof scorePrintSettings.showTrackLabels !== 'boolean') scorePrintSettings.showTrackLabels = true;
 function scorePrintSave() {
   try { localStorage.setItem(SCORE_PRINT_KEY, JSON.stringify(scorePrintSettings)); } catch(e) {}
 }
@@ -13586,6 +14250,12 @@ window.scorePrintRemoveGroup = function(gi) {
   scoreRenderPrintGroupsUI();
   scoreRenderPrintPages();
 };
+window.scorePrintSetGroupBarsThrough = function(gi, val) {
+  scorePrintSettings.groups[gi].barsThrough = !!val;
+  scorePrintSave();
+  scoreRenderPrintGroupsUI();
+  scoreRenderPrintPages();
+};
 window.scorePrintSetGroupType = function(gi, type) {
   scorePrintSettings.groups[gi].type = type;
   scorePrintSave();
@@ -13617,6 +14287,16 @@ function scoreRenderPrintGroupsUI() {
                           <option value="curly" ${g.type==='curly'?'selected':''}>{ geschweift (Tasteninstrument)</option>`;
     typeSel.onchange = () => scorePrintSetGroupType(gi, typeSel.value);
     box.appendChild(typeSel);
+    // Taktstriche innerhalb der Gruppe durchziehen (Klavier/Orgel, Orchester-
+    // Instrumentengruppen) oder je System getrennt lassen (Chor, wegen Liedtext)
+    const through = g.barsThrough !== false;
+    const thrBtn = document.createElement('button');
+    thrBtn.className = 'score-btn';
+    thrBtn.style.padding = '2px 6px';
+    thrBtn.textContent = through ? '┃ Taktstriche durchgehend' : '╎ Taktstriche getrennt';
+    thrBtn.title = 'Taktstriche zwischen den Systemen dieser Gruppe durchziehen oder getrennt lassen';
+    thrBtn.onclick = () => scorePrintSetGroupBarsThrough(gi, !through);
+    box.appendChild(thrBtn);
     scoreTracks.forEach((t, tIdx) => {
       const lbl = document.createElement('label');
       lbl.style.cssText = 'display:flex;align-items:center;gap:2px';
@@ -13639,11 +14319,12 @@ function scoreRenderPrintGroupsUI() {
 
 // Zerlegt einen Track in Takte (Arrays von sIdx), anhand von timeSigNum als Beat-Grenze
 function scoreMeasuresForTrack(track) {
-  const beatsPerBar = track.timeSigNum || 4;
+  // gleiche Rechnung wie im Editor: Taktart inkl. Nenner, N-tolen zählen doppelt
+  const beatsPerBar = tsBeats(track.timeSigNum ?? 4, track.timeSigDen ?? 4);
   const measures = []; let cur = []; let acc = 0;
   track.data.forEach((s, sIdx) => {
     cur.push(sIdx);
-    acc += (DUR_MAP[s.len] || 1) * (s.dot ? 1.5 : 1);
+    acc += (DUR_MAP[s.len] || 1) * (s.dot ? 1.5 : 1) * ((s.subdivision > 1) ? 2 : 1);
     if (acc >= beatsPerBar - 1e-6) { measures.push(cur); cur = []; acc = 0; }
   });
   if (cur.length) measures.push(cur);
@@ -13660,8 +14341,26 @@ function scoreLinesForTrack(tIdx, track) {
   return lines;
 }
 
+// Takte/Zeile: 0 = "Auto" (so viele Takte, wie bequem in die Zeile passen)
 window.scorePrintSetGlobalBars = function(delta) {
-  scorePrintSettings.global = Math.max(1, scorePrintSettings.global + delta);
+  scorePrintSettings.global = Math.max(0, scorePrintSettings.global + delta);
+  scorePrintSave();
+  scoreRenderPrintPreview();
+};
+// Anzeige-Optionen (Taktzahlen, Velocity, Spurnamen) — wirken nur per CSS-Klasse
+window.scorePrintSetOpt = function(key, val) {
+  scorePrintSettings[key] = val;
+  scorePrintSave();
+  scoreRenderPrintPreview();
+};
+// Ein/Aus-Schalter: scorePrintSettings ist im onclick-Attribut NICHT erreichbar
+// (liegt nicht im globalen Bereich) → umschalten hier drinnen erledigen
+window.scorePrintToggleOpt = function(key) {
+  scorePrintSetOpt(key, !scorePrintSettings[key]);
+};
+// Abstand zwischen den Tracks: 60 % … 150 % der normalen Zeilenhöhe
+window.scorePrintSetRowH = function(delta) {
+  scorePrintSettings.rowH = Math.min(150, Math.max(60, (scorePrintSettings.rowH || 100) + delta));
   scorePrintSave();
   scoreRenderPrintPreview();
 };
@@ -13685,34 +14384,57 @@ window.scoreOpenPrintPreview = function() {
 window.scoreClosePrintPreview = function() {
   document.getElementById('scorePrintOverlay').style.display = 'none';
 };
-// Direktdruck ohne manuellen Umweg über die Vorschau: baut die Druckseiten
-// im Hintergrund auf (Overlay bleibt optisch geschlossen — die @media
-// print-Regel erzwingt seine Sichtbarkeit beim tatsächlichen Drucken ohnehin
-// per !important, unabhängig vom Bildschirm-Anzeigezustand) und löst danach
-// direkt window.print() aus.
-window.scoreQuickPrint = async function() {
-  const ov = document.getElementById('scorePrintOverlay');
-  if (ov.parentElement !== document.body) document.body.appendChild(ov);
-  scoreRenderPrintPages();
-  // Kurze Verzögerung, damit Layout/Bilder der neu aufgebauten Seiten fertig sind
-  await new Promise(r => setTimeout(r, 80));
-  scoreRecalcPrintScale();
-  window.print();
-};
 
 function scoreRenderPrintPreview() {
-  document.getElementById('scorePrintGlobalBarsDisp').textContent = scorePrintSettings.global;
+  document.getElementById('scorePrintGlobalBarsDisp').textContent = scorePrintSettings.global > 0 ? scorePrintSettings.global : 'Auto';
+  // Kopf einklappen (Schließen/Drucken bleiben immer sichtbar)
+  const collapsed = !!scorePrintSettings.headCollapsed;
+  const body = document.getElementById('scorePrintSettingsBody');
+  if (body) body.style.display = collapsed ? 'none' : 'flex';
+  const headBtn = document.getElementById('scorePrintHeadToggle');
+  if (headBtn) headBtn.textContent = collapsed ? '⚙ Einstellungen ▾' : '⚙ Einstellungen ▴';
+  const bnSel = document.getElementById('scorePrintBarNumsSel');
+  if (bnSel) bnSel.value = scorePrintSettings.barNums;
+  const velBtn = document.getElementById('scorePrintVelBtn');
+  if (velBtn) velBtn.textContent = scorePrintSettings.showVel ? '☑ Velocity' : '☐ Velocity';
+  const lblBtn = document.getElementById('scorePrintLblBtn');
+  if (lblBtn) lblBtn.textContent = scorePrintSettings.showTrackLabels ? '☑ Spurnamen' : '☐ Spurnamen';
+  const rowHDisp = document.getElementById('scorePrintRowHDisp');
+  if (rowHDisp) rowHDisp.textContent = (scorePrintSettings.rowH || 100) + ' %';
   const fmtSel = document.getElementById('scorePrintFormatSel');
   if (fmtSel) fmtSel.value = scorePrintSettings.pageFormat || 'a4-landscape';
   scoreRenderPrintPages();
 }
 
+// Der Druck baut auf der Editor-Darstellung der AKTIVEN Stimme auf (Takte,
+// Zeilenfenster). Ist eine andere Stimme länger, würden ihre Noten hinter dem
+// Ende der aktiven Stimme abgeschnitten. Deshalb wird für den Druck kurz die
+// längste Stimme jedes Tracks aktiv geschaltet und danach zurückgestellt.
 function scoreRenderPrintPages() {
+  const voiceDur = data => (data || []).reduce((sum, st) => sum + (DUR_MAP[st.len] || 1) * (st.dot ? 1.5 : 1) * ((st.subdivision > 1) ? 2 : 1), 0);
+  const swaps = [];
+  scoreTracks.forEach(t => {
+    if (!t.voices || t.voices.length < 2) return;
+    let best = t.activeVoiceIdx ?? 0, bestDur = voiceDur(t.voices[best]?.data);
+    t.voices.forEach((v, vi) => { const d = voiceDur(v.data); if (d > bestDur + 1e-6) { best = vi; bestDur = d; } });
+    if (best !== (t.activeVoiceIdx ?? 0)) { swaps.push([t, t.activeVoiceIdx ?? 0]); t.activeVoiceIdx = best; }
+  });
+  if (!swaps.length) return scoreRenderPrintPagesInner();
+  scoreRender();
+  try {
+    scoreRenderPrintPagesInner();
+  } finally {
+    swaps.forEach(([t, idx]) => { t.activeVoiceIdx = idx; });
+    scoreRender();
+  }
+}
+function scoreRenderPrintPagesInner() {
   // Alle Tracks gehören zu EINEM System (Klavier-/Orchesterpartitur-Prinzip) —
   // pro Zeile werden also alle Tracks übereinander mit denselben Takten gerendert,
   // nicht nacheinander als getrennte Stimmen. "Takte/Zeile" gilt deshalb global
   // für das ganze System (ein pro-Track-Wert würde die Ausrichtung zerstören).
-  const barsPerLine = scorePrintSettings.global;
+  const autoBars = !(scorePrintSettings.global > 0);
+  const barsPerLine = autoBars ? Infinity : scorePrintSettings.global;
   const measuresByTrack = scoreTracks.map(t => scoreMeasuresForTrack(t));
   const maxMeasures = Math.max(0, ...measuresByTrack.map(m => m.length));
 
@@ -13724,11 +14446,18 @@ function scoreRenderPrintPages() {
   // weiter unten), Seitenhöhe wird aus dem gewählten Format + Innenabstand
   // analytisch berechnet — beides zusammen ergibt einen exakten Höhen-Budget.
   const fmtForPaging = SCORE_PAGE_FORMATS[scorePrintSettings.pageFormat] || SCORE_PAGE_FORMATS['a4-landscape'];
+  // Zeilen-Raster: jede Zeile bleibt intern 180px hoch (Notensystem bei 70–110px),
+  // rückt aber nur ROW_STEP weiter — "Abstand" in der Vorschau (60–150 %).
   const PAGE_ROW_H = 180;
+  const ROW_STEP = Math.round(PAGE_ROW_H * (scorePrintSettings.rowH || 100) / 100);
   const TITLE_H = 20; // Platz für Zeilenabstand zwischen Systemen (gap:14px + etwas Puffer)
   const availPageH = fmtForPaging.h * PX_PER_MM - 36 - 26; // abzgl. Innenabstand + Sicherheitsabstand unten
   const pagesWrap = document.getElementById('scorePrintPages');
   pagesWrap.innerHTML = '';
+  pagesWrap.classList.toggle('sp-barnum-line', scorePrintSettings.barNums === 'line');
+  pagesWrap.classList.toggle('sp-barnum-off',  scorePrintSettings.barNums === 'off');
+  pagesWrap.classList.toggle('sp-hide-vel',    !scorePrintSettings.showVel);
+  pagesWrap.classList.toggle('sp-hide-labels', !scorePrintSettings.showTrackLabels);
   let page = null, pageInner = null, heightOnPage = 0;
   const newPage = () => {
     page = document.createElement('div');
@@ -13741,18 +14470,91 @@ function scoreRenderPrintPages() {
   };
   newPage();
 
-  const liveUnits = document.querySelectorAll('.score-track-unit');
   // Feste Ziel-Zeilenbreite für die Justierung — gleich für ALLE Zeilen, damit
   // jede Zeile (egal wie viele Takte sie enthält) das Notensystem gleichmäßig
   // bis zum rechten Rand ausfüllt. Seitenbreite minus Innenabstand minus
   // Platz für Schlüssel+Vorzeichen (grober, aber ausreichender Festwert).
-  const lineTargetW = Math.max(200, fmtForPaging.w * PX_PER_MM - 40 - 120);
+  const liveUnits = document.querySelectorAll('.score-track-unit');
+  // Passt schon EIN System nicht in die Seitenhöhe, wird das Blatt später
+  // ohnehin gleichmäßig verkleinert (--print-scale). Dann steht in der Breite
+  // entsprechend mehr Platz zur Verfügung — sonst bliebe rechts die halbe
+  // Seite leer und es kämen unnötig wenige Takte in eine Zeile.
+  const oneSystemH = Math.max(1, (scoreTracks.length - 1) * ROW_STEP + PAGE_ROW_H + TITLE_H);
+  const heightShrink = Math.min(1, availPageH / oneSystemH);
+  const lineTargetW0 = Math.max(200, (fmtForPaging.w * PX_PER_MM - 44) / heightShrink - 34 - 120);
 
-  for (let m = 0; m < maxMeasures; m += barsPerLine) {
+  // Zeilengeometrie je Track und System. minScale = kleinste Streckung, bei der
+  // sich benachbarte Noten NICHT überlappen: Köpfe und Vorzeichen werden im Druck
+  // nicht mit gestreckt/gestaucht, nur die Abstände. Wird eine Zeile stärker
+  // gestaucht als minScale, rutscht der Kopf einer Note in das Vorzeichen bzw.
+  // den Kopf der nächsten — genau das passierte bei Sechzehnteln mit Vorzeichen.
+  const lineGeom = (tIdx, measures) => {
+    const liveTimeline = liveUnits[tIdx]?.querySelector('.score-track-row .score-timeline');
+    const sIdxs = measures.flat();
+    if (!liveTimeline || !sIdxs.length) return null;
+    const firstEl = liveTimeline.querySelector(`.score-step[data-sidx="${sIdxs[0]}"]`);
+    const lastEl  = liveTimeline.querySelector(`.score-step[data-sidx="${sIdxs[sIdxs.length - 1]}"]`);
+    if (!firstEl || !lastEl) return null;
+    const startX = firstEl.offsetLeft;
+    const endX   = lastEl.offsetLeft + lastEl.offsetWidth;
+    let minScale = 0;
+    let prev = null;
+    sIdxs.forEach(si => {
+      const el = liveTimeline.querySelector(`.score-step[data-sidx="${si}"]`);
+      if (!el) return;
+      const ex = scoreStepExtents(el);
+      if (prev && prev.w > 0 && ex.realMinX !== Infinity) {
+        // rechte Kante der vorigen Note + 2px Luft muss vor die linke Kante dieser passen
+        minScale = Math.max(minScale, (prev.maxX + 2 - ex.realMinX) / prev.w);
+      }
+      prev = { w: el.offsetWidth || ex.w, maxX: ex.maxX };
+    });
+    return { naturalW: Math.max(1, endX - startX), minScale };
+  };
+  // Automatischer Zeilenumbruch: "Takte/Zeile" ist die HÖCHSTzahl. Würden die
+  // Noten einer Zeile (in irgendeinem Track) zu eng, kommt ein Takt weniger in
+  // diese Zeile — wie im Notensatz üblich, statt das Blatt zu verkleinern.
+  const lineWidthNeed = g => g.naturalW * Math.min(3, g.minScale) + 60 + SCORE_PRINT_RESERVE_R;
+  // Auto: nicht bis an die Überlappungsgrenze packen, sondern lesbar —
+  // Zeile höchstens auf 45 % der (großzügigen) Editor-Breite stauchen
+  const AUTO_MIN_SCALE = 0.45;
+  const lineWidthNeedAuto = g => g.naturalW * Math.min(3, Math.max(g.minScale, AUTO_MIN_SCALE)) + 60 + SCORE_PRINT_RESERVE_R;
+  const systemFits = (m, k) => scoreTracks.every((t, tIdx) => {
+    const g = lineGeom(tIdx, measuresByTrack[tIdx].slice(m, m + k));
+    if (!g) return true;
+    if (autoBars) return lineWidthNeedAuto(g) <= lineTargetW0;
+    return g.minScale <= 0 || lineWidthNeed(g) <= lineTargetW0;
+  });
+  const systems = []; // [Start-Takt, Anzahl Takte]
+  for (let m = 0; m < maxMeasures; ) {
+    let k = Math.min(barsPerLine, maxMeasures - m);
+    while (k > 1 && !systemFits(m, k)) k--;
+    systems.push([m, k]);
+    m += k;
+  }
+  // Nur falls schon EIN einzelner Takt nicht passt: alle Zeilen breiter machen
+  // (bündiger rechter Rand), die Seiten-Skalierung verkleinert dann das Blatt.
+  let lineTargetW = lineTargetW0;
+  systems.forEach(([m, k]) => scoreTracks.forEach((t, tIdx) => {
+    const g = lineGeom(tIdx, measuresByTrack[tIdx].slice(m, m + k));
+    if (g && g.minScale > 0) lineTargetW = Math.max(lineTargetW, lineWidthNeed(g));
+  }));
+
+  for (const [m, barsInLine] of systems) {
     // Höhe DIESES Systems: eine Zeile pro Track, die tatsächlich an dieser
     // Stelle noch Takte hat (manche Tracks können früher enden als andere)
-    const tracksInThisSystem = scoreTracks.filter((t, tIdx) => measuresByTrack[tIdx].slice(m, m + barsPerLine).length > 0).length;
-    const systemH = tracksInThisSystem * PAGE_ROW_H + TITLE_H;
+    const tracksInThisSystem = scoreTracks.filter((t, tIdx) => measuresByTrack[tIdx].slice(m, m + barsInLine).length > 0).length;
+    // Platz links am Zeilenanfang: größter Überhang der ersten Noten ALLER Tracks
+    // dieses Systems — gleich für alle Tracks, damit die Taktstriche bündig bleiben
+    let sysPadL = 0;
+    scoreTracks.forEach((t, tIdx) => {
+      const first = measuresByTrack[tIdx].slice(m, m + barsInLine).flat()[0];
+      if (first === undefined) return;
+      const el = liveUnits[tIdx]?.querySelector(`.score-track-row .score-timeline .score-step[data-sidx="${first}"]`);
+      sysPadL = Math.max(sysPadL, parseFloat(el?.dataset.padL) || 0);
+    });
+    const sysReserveL = sysPadL > 0 ? sysPadL + 3 : 0;
+    const systemH = (tracksInThisSystem - 1) * ROW_STEP + PAGE_ROW_H + TITLE_H;
     if (heightOnPage > 0 && heightOnPage + systemH > availPageH) newPage();
     const systemDiv = document.createElement('div');
     systemDiv.className = 'score-print-system';
@@ -13766,12 +14568,20 @@ function scoreRenderPrintPages() {
     const rowTrackIdxs = [];
 
     scoreTracks.forEach((track, tIdx) => {
-      const measures = measuresByTrack[tIdx].slice(m, m + barsPerLine);
+      const measures = measuresByTrack[tIdx].slice(m, m + barsInLine);
       if (!measures.length) return; // dieser Track hat an der Stelle keine Takte mehr
 
       const lineDiv = document.createElement('div');
       lineDiv.className = 'score-print-line';
+      // 5 Notenlinien als Vektor-Linien (siehe CSS .score-print-staff)
+      lineDiv.insertAdjacentHTML('afterbegin',
+        '<svg class="score-print-staff" width="100%" height="180" aria-hidden="true">' +
+        [70, 80, 90, 100, 110].map(y => `<line x1="0" x2="100%" y1="${y + 0.5}" y2="${y + 0.5}"/>`).join('') +
+        '</svg>');
       lineDiv.dataset.trackIdx = tIdx;
+      // "Abstand": nächste Zeile rückt um ROW_STEP statt 180px weiter (bei der
+      // letzten Zeile des Systems wird das unten wieder auf 0 gesetzt)
+      lineDiv.style.marginBottom = `${ROW_STEP - PAGE_ROW_H}px`;
       rowTrackIdxs.push(tIdx);
 
       // Schlüssel + Vorzeichen aus der Live-Timeline klonen — am Anfang jeder Zeile
@@ -13780,6 +14590,11 @@ function scoreRenderPrintPages() {
       const keyClone  = liveRow?.querySelector('.score-key-sig')?.cloneNode(true);
       if (clefClone) { clefClone.style.position = 'static'; lineDiv.appendChild(clefClone); }
       if (keyClone)  { keyClone.style.position  = 'static'; lineDiv.appendChild(keyClone); }
+      // Taktart nur in der ersten Zeile (wie im Notensatz üblich)
+      if (m === 0) {
+        const tsClone = liveRow?.querySelector('.score-time-sig')?.cloneNode(true);
+        if (tsClone) { tsClone.style.position = 'static'; tsClone.style.borderRight = 'none'; tsClone.style.background = 'transparent'; lineDiv.appendChild(tsClone); }
+      }
 
       const liveTimeline = liveRow?.querySelector('.score-timeline');
       const allSIdxs = measures.flat();
@@ -13803,11 +14618,45 @@ function scoreRenderPrintPages() {
         // Zeilenbreite ausfüllt — egal ob 2 oder 8 Takte hineinpassen. Ohne
         // das würden wenige Takte pro Zeile nur einen kleinen Teil der Breite
         // einnehmen statt die Zeile sinnvoll auszunutzen.
-        const scaleXFactor = Math.min(3, Math.max(0.5, lineTargetW / naturalW));
+        // Rand am Zeilenanfang/-ende: Notenköpfe und Vorzeichen werden NICHT mit
+        // gestreckt (Gegen-Skalierung, siehe unten) — sie brauchen echten Platz
+        // in Pixeln. Links: Überhang der ersten Note (ausgewichene Köpfe,
+        // Vorzeichen). Rechts: der Kopf der letzten Note (ggf. ausgewichen) muss
+        // vor den Schlussstrich passen, auch wenn die Zeile gestaucht wird.
+        // Rechts: fester Rand für die letzte Note der Zeile (Kopf ggf. ausgewichen,
+        // Punkt) — gleich für alle Tracks; der Schlussstrich der Zeile steht dann
+        // am Ende dieses Randes.
+        const clampScale = f => Math.min(3, Math.max(0.5, f));
+        const reserveL = sysReserveL;
+        const reserveR = SCORE_PRINT_RESERVE_R;
+        // nie stärker stauchen, als die Noten es zulassen (siehe lineGeom)
+        const minScale = lineGeom(tIdx, measures)?.minScale || 0;
+        const scaleXFactor = Math.min(3, Math.max(clampScale((lineTargetW - reserveL - reserveR) / naturalW), minScale));
         viewport.style.width = lineTargetW + 'px';
         const fullClone = liveTimeline.cloneNode(true);
+        // Editor-Taktstriche entfernen — der Druck zeichnet eigene (siehe unten),
+        // die Editor-Striche würden sonst durch ausgewichene Köpfe laufen
+        fullClone.querySelectorAll('.score-bar-line').forEach(b => b.remove());
+        // Alles außerhalb des Taktbereichs dieser Zeile ausblenden — sonst
+        // schauen im Rand links/rechts schon Noten (und Balken) der Nachbar-
+        // Takte herein. Positionen kommen vom Live-Original (gleiche Reihenfolge).
+        {
+          const sel = '.score-step, .score-voice-step, .score-beam-svg';
+          const liveEls  = liveTimeline.querySelectorAll(sel);
+          const cloneEls = fullClone.querySelectorAll(sel);
+          const tlLeft = liveTimeline.getBoundingClientRect().left;
+          liveEls.forEach((le, i) => {
+            const ce = cloneEls[i];
+            if (!ce) return;
+            // Overlay-Steps liegen in einem eigenen Container → Position über das
+            // Rechteck relativ zur Timeline bestimmen (offsetLeft wäre relativ zum Overlay)
+            const scale = liveTimeline.getBoundingClientRect().width / (liveTimeline.offsetWidth || 1) || 1;
+            const x = (le.getBoundingClientRect().left - tlLeft) / scale;
+            if (x < startX - 1 || x >= endX - 0.5) ce.style.visibility = 'hidden';
+          });
+        }
         fullClone.style.position = 'relative';
-        fullClone.style.left = (-startX * scaleXFactor) + 'px';
+        fullClone.style.left = (reserveL - startX * scaleXFactor) + 'px';
         fullClone.style.transform = `scaleX(${scaleXFactor})`;
         fullClone.style.transformOrigin = 'left top';
         // WICHTIG: die Streckung soll nur die ABSTÄNDE zwischen den Noten
@@ -13829,19 +14678,57 @@ function scoreRenderPrintPages() {
   svg.style.transform = `scaleX(${invScale})`;
   svg.style.transformOrigin = 'left top';
 });
+        // 8va/8vb: Linie wird mit gestreckt, die Beschriftung nicht verzerren.
+        // Läuft eine Klammer aus der vorigen Zeile herein → "(8)" am Zeilenanfang.
+        fullClone.querySelectorAll('.score-ottava').forEach(o => {
+          const ox = parseFloat(o.dataset.x) || 0, ow = parseFloat(o.dataset.w) || 0;
+          const lbl = o.querySelector('.score-ottava-label');
+          if (ox < startX - 1 && ox + ow > startX + 1 && lbl) {
+            lbl.textContent = '(8)';
+            lbl.style.left = `${startX - ox}px`;
+          }
+          if (lbl) { lbl.style.transform = `scaleX(${invScale})`; lbl.style.transformOrigin = 'left top'; }
+        });
         // Auswahl-/Cursor-/Wiedergabe-Hervorhebungen aus dem Editor gehören nicht
         // ins gedruckte Notenblatt — Klassen und Inline-Hervorhebungsfarben entfernen
         fullClone.querySelectorAll('.selected, .sel-marked').forEach(el => {
           el.classList.remove('selected', 'sel-marked');
         });
+        // Taktzahl "am Zeilenanfang" (Notensatz-Standard): links über dem
+        // Schlüssel der OBERSTEN Zeile jedes Systems, beim allerersten Takt nicht
+        if (rowTrackIdxs.length === 1 && scorePrintSettings.barNums === 'line' && m > 0) {
+          const num = document.createElement('div');
+          num.className = 'score-print-sysnum';
+          num.textContent = m + 1;
+          lineDiv.appendChild(num);
+        }
         viewport.appendChild(fullClone);
 
         // Taktstriche als eigenes Overlay im Sichtfenster einfügen (an den
         // Takt-Enden, relativ zur Fenster-Verschiebung UND Justierung positioniert)
-        measures.forEach(sIdxs => {
+        measures.forEach((sIdxs, mi) => {
           const lastInBar = liveTimeline.querySelector(`.score-step[data-sidx="${sIdxs[sIdxs.length-1]}"]`);
           if (lastInBar) {
-            const barX = ((lastInBar.offsetLeft + lastInBar.offsetWidth) - startX) * scaleXFactor;
+            let barX = reserveL + ((lastInBar.offsetLeft + lastInBar.offsetWidth) - startX) * scaleXFactor;
+            // Strich am Zeilenende ans Ende des rechten Randes (hinter die letzte Note)
+            if (lastInBar === lastEl) barX = Math.max(barX, lineTargetW - 2);
+            // Letzter Takt dieses Tracks = Ende des Stücks → Schlussstrich
+            // (dünn links, dick rechts) statt eines normalen Taktstrichs
+            const isFinal = (m + mi) === measuresByTrack[tIdx].length - 1;
+            lineDiv._barXs = lineDiv._barXs || [];
+            lineDiv._barXs.push({ x: barX, final: isFinal });
+            if (isFinal) {
+              const endX = barX + 2; // rechte Kante wie beim normalen Strich
+              const thick = document.createElement('div');
+              thick.className = 'score-print-barline score-print-barline-final-thick';
+              thick.style.left = (endX - 5) + 'px';
+              const thin = document.createElement('div');
+              thin.className = 'score-print-barline score-print-barline-final-thin';
+              thin.style.left = (endX - 5 - 4 - 1.5) + 'px';
+              viewport.appendChild(thin);
+              viewport.appendChild(thick);
+              return;
+            }
             const bar = document.createElement('div');
             bar.className = 'score-print-barline';
             bar.style.left = barX + 'px';
@@ -13849,9 +14736,46 @@ function scoreRenderPrintPages() {
           }
         });
       }
-      lineDiv.appendChild(viewport);
+      // Wrapper ohne overflow:hidden um das Sichtfenster: darin dürfen die
+      // Verbindungs-Taktstriche zur nächsten Zeile nach unten herausragen
+      const vpWrap = document.createElement('div');
+      vpWrap.style.cssText = `position:relative;flex-shrink:0;height:100%;width:${viewport.style.width || 'auto'}`;
+      vpWrap.appendChild(viewport);
+      lineDiv._vpWrap = vpWrap;
+      lineDiv.appendChild(vpWrap);
       linesStack.appendChild(lineDiv);
     });
+    if (linesStack.lastElementChild) linesStack.lastElementChild.style.marginBottom = '0';
+
+    // Durchgehende Taktstriche: zwischen zwei untereinander liegenden Zeilen
+    // derselben Klammer-Gruppe (Einstellung "durchgehend", Standard) wird an
+    // jedem Taktstrich die Lücke von Unterkante (110px) bis zur Oberkante des
+    // nächsten Systems (ROW_STEP + 70px) geschlossen.
+    {
+      const throughGroupOf = tIdx => scorePrintSettings.groups.findIndex(g =>
+        g.barsThrough !== false && g.trackIdxs.includes(tIdx));
+      const lineEls = [...linesStack.children];
+      for (let ri = 0; ri < lineEls.length - 1; ri++) {
+        const gA = throughGroupOf(rowTrackIdxs[ri]);
+        if (gA < 0 || gA !== throughGroupOf(rowTrackIdxs[ri + 1])) continue;
+        const ln = lineEls[ri];
+        (ln._barXs || []).forEach(({ x, final }) => {
+          const seg = (left, w) => {
+            const d = document.createElement('div');
+            d.className = 'score-print-barline score-print-barline-connect';
+            d.style.cssText = `left:${left}px;top:110px;height:${ROW_STEP - 40}px;width:${w}px`;
+            ln._vpWrap.appendChild(d);
+          };
+          if (final) {
+            const endX = x + 2;
+            seg(endX - 5 - 4 - 1.5, 1.5);
+            seg(endX - 5, 5);
+          } else {
+            seg(x, 2);
+          }
+        });
+      }
+    }
 
     // Klammer-Gutter füllen — SYNCHRON, per fester Arithmetik (jede Zeile ist
     // exakt 180px hoch, Notensystem immer bei 70px–110px ab Zeilenanfang).
@@ -13859,12 +14783,13 @@ function scoreRenderPrintPages() {
     // zugleich jedes denkbare Timing-Problem (Layout muss nicht "fertig" sein,
     // da wir nichts vom tatsächlichen Rendering ablesen, sondern nur aus den
     // festen CSS-Werten rechnen, die wir selbst gesetzt haben).
-    const ROW_H = 180, STAFF_TOP = 70, STAFF_BOTTOM = 110;
+    const ROW_H = ROW_STEP, STAFF_TOP = 70, STAFF_BOTTOM = 110;
     if (rowTrackIdxs.length) {
       const svgNS = 'http://www.w3.org/2000/svg';
       const totalH = rowTrackIdxs.length * ROW_H;
       const svg = document.createElementNS(svgNS, 'svg');
       svg.classList.add('score-print-bracket-svg');
+      svg.style.height = `${totalH}px`; // feste Höhe = Zeilenraster (der Stapel ist wegen der letzten 180px-Zeile höher)
       svg.setAttribute('viewBox', `0 0 34 ${totalH}`);
       svg.setAttribute('preserveAspectRatio', 'none');
 
@@ -13931,37 +14856,34 @@ function scoreRenderPrintPages() {
 // Druck-Auflösung — daher lässt sich die verfügbare Seitenfläche daraus
 // analytisch berechnen, ohne den Browser zur Laufzeit danach zu fragen.
 const PX_PER_MM = 96 / 25.4;
+// Druck: fester Platz rechts am Zeilenende für die letzte Note (Kopf + ggf.
+// ausgewichener Kopf + Punkt), bevor der Schlussstrich der Zeile kommt
+const SCORE_PRINT_RESERVE_R = 44;
 function scoreRecalcPrintScale() {
   const fmt = SCORE_PAGE_FORMATS[scorePrintSettings.pageFormat] || SCORE_PAGE_FORMATS['a4-landscape'];
+  const isPrinting = window.matchMedia && window.matchMedia('print').matches;
+  // NEU: Im Druck-Zustand NICHT messen/verändern. Die Skalierung für den Ausdruck kommt
+  // ausschließlich aus der CSS-Variable --print-scale (siehe @media print), die im
+  // Bildschirm-Zustand vorberechnet wird. Messungen im Druck-Zustand sind auf Android
+  // unzuverlässig (0 oder falsche Größen) → Inhalt blieb unskaliert (Faktor 1).
+  if (isPrinting) return;
   document.querySelectorAll('.score-print-page').forEach(p => {
     const inner = p.querySelector('.score-print-page-inner');
     if (!inner) return;
     inner.style.transform = 'none';
-    // WICHTIG: availW/availH NICHT über p.clientWidth/clientHeight ermitteln.
-    // Android Chromes Druck-/PDF-Pipeline liefert clientWidth/clientHeight
-    // während der Druck-Umschaltung nachweislich unzuverlässige Werte (das
-    // war die eigentliche Ursache für den beobachteten Faktor ~0,5, nicht
-    // ein Timing-Problem mit beforeprint). Stattdessen wird die Seitengröße
-    // rein rechnerisch aus den mm-Vorgaben abgeleitet — geräteunabhängig.
-    const isPrinting = window.matchMedia && window.matchMedia('print').matches;
-    let availW, availH;
-    if (isPrinting) {
-      availW = fmt.w * PX_PER_MM - 40; // abzgl. Innenabstand (padding 18/22px beidseitig)
-      availH = fmt.h * PX_PER_MM - 36;
-    } else {
-      availW = p.clientWidth  - 40; // Bildschirm-Vorschau: gemessene Größe ist hier unproblematisch
-      availH = p.clientHeight - 36;
-    }
-    const needW  = inner.scrollWidth, needH = inner.scrollHeight;
+    const needW = inner.scrollWidth, needH = inner.scrollHeight;
     if (!needW || !needH) return;
-    // Seite bleibt IMMER vollständiges A4/Letter-Format — Inhalt wird nur bei
-    // Bedarf verkleinert (falls er nicht passt), aber NIE künstlich vergrößert,
-    // damit wenig Inhalt nicht unnatürlich aufgebläht wird. Deckel fest bei 1.
-    const scale = Math.min(availW / needW, availH / needH, 1);
-    inner.style.transform = `scale(${scale})`;
+    // 1) Bildschirm-Vorschau: gemessene Seitengröße
+    const availW = p.clientWidth  - 40;
+    const availH = p.clientHeight - 36;
+    inner.style.transform = `scale(${Math.min(availW / needW, availH / needH, 1)})`;
+    // 2) Ausdruck: rein rechnerisch aus den mm-Vorgaben (geräteunabhängig) vorberechnen
+    const printW = fmt.w * PX_PER_MM - 44;       // Innenabstand links/rechts je 22px
+    const printH = fmt.h * PX_PER_MM - 18 - 26;  // oben 18px, unten 26px (Sicherheitsabstand)
+    p.style.setProperty('--print-scale', String(Math.min(printW / needW, printH / needH, 1)));
   });
-}
-window.addEventListener('beforeprint', scoreRecalcPrintScale);
+  }
+  window.addEventListener('beforeprint', scoreRecalcPrintScale);
 window.addEventListener('afterprint', scoreRecalcPrintScale); // Vorschau danach wieder auf Bildschirmmaß zurück
 // Zusätzlich matchMedia('print') als robusteren Mechanismus: beforeprint/afterprint
 // feuern in manchen mobilen Browsern (z.B. "Drucken" → "Als PDF sichern" über das
@@ -13987,192 +14909,6 @@ if (window.matchMedia) {
 window.scorePrintNow = function() {
   scoreRecalcPrintScale();
   window.print();
-};
-
-// ── Bild-Export als robuste Alternative zum Drucken ─────────────────────────
-// window.print() (Hauptfenster, neues Fenster, iframe — alles ausprobiert)
-// erwies sich auf Android Chrome als grundsätzlich unzuverlässig für diese
-// Seite (leere PDFs). Diese Funktion umgeht die Browser-Druckpipeline
-// komplett: jede Seite wird per html2canvas in ein PNG-Bild gerastert und
-// heruntergeladen. Der Nutzer kann diese Bilder dann über die normale
-// Foto-/Galerie-App drucken — das ist auf Android für Bild→PDF sehr
-// zuverlässig, da dabei keine der fehleranfälligen CSS/@media-print-Pfade
-// durchlaufen werden, die uns bisher Probleme gemacht haben.
-function scoreLoadHtml2Canvas() {
-  return new Promise((resolve, reject) => {
-    if (window.html2canvas) { resolve(); return; }
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error('html2canvas konnte nicht geladen werden — Internetverbindung prüfen.'));
-    document.head.appendChild(s);
-  });
-}
-// Rastert einen SVG-String einmalig in ein PNG-Data-URL (über eine kleine
-// Offscreen-Canvas via <img>). Ergebnisse werden gecacht, da dieselben Icons
-// (Notenköpfe, Fahnen, Vorzeichen) immer wieder verwendet werden.
-const scoreIconPngCache = new Map();
-function scoreSvgToPngDataURL(svgOuterHTML, w, h) {
-  if (scoreIconPngCache.has(svgOuterHTML)) return scoreIconPngCache.get(svgOuterHTML);
-  // Unsere SVG-Vorlagen wurden bisher immer per innerHTML in eine bestehende
-  // HTML-Seite eingefügt (Namespace wird da automatisch vom Browser ergänzt).
-  // Als EIGENSTÄNDIGES Blob-Bild geladen ist das explizite xmlns-Attribut aber
-  // zwingend nötig — fehlt es, gilt das SVG als ungültiges XML-Dokument und
-  // die Bild-Ladung schlägt lautlos (ohne erkennbaren Fehler) fehl.
-  let svgFixed = svgOuterHTML;
-  if (!/xmlns=/.test(svgFixed)) {
-    svgFixed = svgFixed.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-  }
-  const p = new Promise((resolve) => {
-    const scaleF = 3; // für Druckqualität etwas höher aufgelöst rastern
-    const blob = new Blob([svgFixed], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = w * scaleF; canvas.height = h * scaleF;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/png'));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      // Statt lautlos wegzulassen: auffälligen roten Platzhalter zeichnen, damit
-      // ein evtl. weiterhin fehlschlagendes Icon im nächsten Test SICHTBAR ist,
-      // statt einfach zu fehlen (macht die Fehlersuche beim nächsten Mal einfacher).
-      const canvas = document.createElement('canvas');
-      canvas.width = w * scaleF; canvas.height = h * scaleF;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#f00';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/png'));
-    };
-    img.src = url;
-  });
-  scoreIconPngCache.set(svgOuterHTML, p);
-  return p;
-}
-// Ersetzt vorübergehend alle Noten-/Vorzeichen-SVGs innerhalb eines Elements
-// durch <img>-Tags mit vorgerasterten PNGs — html2canvas verarbeitet <img>
-// nachweislich zuverlässig, im Gegensatz zu unseren verschachtelten, absolut
-// positionierten Inline-SVGs (die kamen bisher nicht im Export an). Gibt eine
-// Restore-Funktion zurück, die die Original-SVGs nach dem Rastern zurücksetzt.
-async function scoreSwapSvgsForImages(root) {
-  const svgs = [...root.querySelectorAll('svg')];
-  const restores = [];
-  // Zähl-Diagnose: wie viele SVGs gefunden/erfolgreich getauscht, nach Typ
-  const stats = { total: svgs.length, ok: 0, failed: 0, failedClasses: [], sampleDataURL: null };
-  await Promise.all(svgs.map(async svg => {
-    // WICHTIG: offsetWidth/Height statt getBoundingClientRect() verwenden.
-    // getBoundingClientRect() liefert die bereits durch den transform:scale()
-    // der Elternseite beeinflusste SICHTBARE Größe — da das ausgetauschte <img>
-    // an derselben Stelle im DOM sitzt, würde dieselbe Skalierung ein zweites
-    // Mal darauf angewendet (doppelte Verkleinerung). offsetWidth/Height liefert
-    // die lokale, unskalierte Layout-Größe, wird dann nur EINMAL vom Eltern-
-    // transform mitskaliert — genau wie beim Original-SVG zuvor.
-    const w = svg.offsetWidth  || parseFloat(svg.style.width)  || 30;
-    const h = svg.offsetHeight || parseFloat(svg.style.height) || 60;
-    const dataURL = await scoreSvgToPngDataURL(svg.outerHTML, w, h);
-    if (!dataURL) {
-      stats.failed++;
-      stats.failedClasses.push(svg.getAttribute('class') || '(ohne Klasse)');
-      return;
-    }
-    stats.ok++;
-    // Ersten Notenkopf-ähnlichen Treffer (viewBox 0 0 30 50, also Note/Fahne,
-    // nicht Vorzeichen/Schlüssel) für visuelle Direktkontrolle merken —
-    // sowohl das erzeugte PNG als auch das ROHE SVG-Markup selbst, um zu
-    // isolieren ob der Fehler im SVG-Rendering an sich liegt oder in unserem
-    // eigenen Offscreen-Canvas-Umwandlungsschritt (scoreSvgToPngDataURL).
-    if (!stats.sampleDataURL && svg.outerHTML.includes('viewBox="0 0 30 50"')) {
-      stats.sampleDataURL = dataURL;
-      stats.sampleRawSvg = svg.outerHTML;
-    }
-    const img = document.createElement('img');
-    img.src = dataURL;
-    img.style.cssText = svg.style.cssText || svg.getAttribute('style') || '';
-    img.style.width = w + 'px';
-    img.style.height = h + 'px';
-    img.className = svg.getAttribute('class') || '';
-    svg.replaceWith(img);
-    // WICHTIG: explizit auf vollständiges Dekodieren jedes Bildes warten, bevor
-    // die Funktion zurückkehrt. `img.src = dataURL` setzt die Quelle zwar sofort,
-    // das eigentliche Dekodieren/Malfertig-Sein braucht aber (v.a. bei VIELEN
-    // gleichzeitig eingefügten Bildern) noch einen Moment — lief html2canvas
-    // vorher schon los, bevor alle Bilder fertig waren, blieben manche leer.
-    // Genau das erklärt "funktionierte bei weniger Inhalt besser".
-    try { await img.decode(); } catch (e) { /* Bild trotzdem einfügen, nicht abbrechen */ }
-    restores.push(() => img.replaceWith(svg));
-  }));
-  const restoreFn = () => restores.forEach(fn => fn());
-  restoreFn.stats = stats;
-  return restoreFn;
-}
-window.scoreExportPagesAsImages = async function() {
-  const btn = document.querySelector('[onclick="scoreExportPagesAsImages()"]');
-  const origLabel = btn?.textContent;
-  try {
-    if (btn) btn.textContent = '⏳ Lädt…';
-    await scoreLoadHtml2Canvas();
-    const pages = [...document.querySelectorAll('.score-print-page')];
-    for (let i = 0; i < pages.length; i++) {
-      if (btn) btn.textContent = `⏳ Seite ${i+1}/${pages.length}…`;
-      // SVGs (Notenköpfe, Fahnen, Vorzeichen) vorübergehend durch vorgerasterte
-      // PNG-<img>-Tags ersetzen — siehe scoreSwapSvgsForImages weiter oben.
-      const restore = await scoreSwapSvgsForImages(pages[i]);
-      // TEMPORÄRE DEBUG-ANZEIGE: zeigt wie viele SVGs gefunden/erfolgreich
-      // getauscht wurden, direkt sichtbar auf der Seite — damit sich das
-      // Kopf/Vorzeichen-Problem am nächsten Bild ohne weiteres Raten
-      // diagnostizieren lässt. Wird entfernt, sobald der Bug gefunden ist.
-      const dbg = document.createElement('div');
-      dbg.style.cssText = 'position:absolute;bottom:2px;left:2px;font-size:10px;font-family:monospace;color:#c00;background:#fff;padding:2px;z-index:9999;white-space:pre;';
-      dbg.textContent = `svgs:${restore.stats.total} ok:${restore.stats.ok} failed:${restore.stats.failed} [${restore.stats.failedClasses.join(',')}]`;
-      pages[i].appendChild(dbg);
-      // Zusätzlich: eine Beispiel-Noten-PNG groß und isoliert sichtbar auf die
-      // Seite zeichnen, um direkt zu sehen was die Rasterung tatsächlich
-      // erzeugt (statt nur zu wissen "kein Fehler aufgetreten")
-      if (restore.stats.sampleDataURL) {
-        const sample = document.createElement('img');
-        sample.src = restore.stats.sampleDataURL;
-        sample.style.cssText = 'position:absolute;top:2px;right:2px;width:120px;height:200px;border:2px solid red;background:#ff0;z-index:9999;';
-        pages[i].appendChild(sample);
-        restore.sampleEl = sample;
-        try { await sample.decode(); } catch(e) {}
-      }
-      if (restore.stats.sampleRawSvg) {
-        // Zweite Vergleichs-Kachel: das ROHE SVG-Markup direkt als Bildquelle
-        // (data:image/svg+xml, OHNE unseren eigenen Canvas-Umwandlungsschritt)
-        // — rendert das hier korrekt, liegt der Fehler in scoreSvgToPngDataURL;
-        // bleibt auch DAS leer, liegt es am SVG-Markup selbst.
-        const sample2 = document.createElement('img');
-        sample2.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(restore.stats.sampleRawSvg);
-        sample2.style.cssText = 'position:absolute;top:206px;right:2px;width:120px;height:200px;border:2px solid blue;background:#0ff;z-index:9999;';
-        pages[i].appendChild(sample2);
-        restore.sampleEl2 = sample2;
-        try { await sample2.decode(); } catch(e) {}
-      }
-      // scale:2 für ordentliche Druckqualität; backgroundColor explizit weiß,
-      // da die Seite sonst mit transparentem Hintergrund gerastert würde
-      const canvas = await window.html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff' });
-      restore(); // Original-SVGs zurück, damit die Live-Ansicht unverändert bleibt
-      dbg.remove();
-      restore.sampleEl?.remove();
-      restore.sampleEl2?.remove();
-      const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = `Notenblatt_Seite_${i+1}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      await new Promise(r => setTimeout(r, 300)); // Downloads nicht überlappen lassen
-    }
-    if (btn) btn.textContent = '✅ Gespeichert!';
-    setTimeout(() => { if (btn) btn.textContent = origLabel; }, 2000);
-  } catch (err) {
-    alert('Bild-Export fehlgeschlagen: ' + err.message);
-    if (btn) btn.textContent = origLabel;
-  }
 };
 
 // Beim Start Score aus localStorage laden
@@ -14323,13 +15059,16 @@ window.scoreSelExplodeTuplet = function() {
   // Aus den Sub-Noten einzelne Steps bauen — gleicher Notenwert wie die
   // Original-Gruppe, damit späteres Wieder-Zusammenbauen exakt das
   // Original ergibt. Ohne `subdivision`-Feld → normale Note.
-  const explodedSteps = s.subNotes.map(sub => ({
-    notes: [{ p: sub.p, a: sub.a }],
-    len:   s.len,
-    dot:   s.dot,
-    rest:  false,
-    vel:   s.vel ?? 90,
-  }));
+  const explodedSteps = s.subNotes.map(sub => {
+    const tones = scoreSubNotesOf(sub);
+    return {
+      notes: tones.length ? tones.map(n => ({ p: n.p, a: n.a ?? null })) : [{ p: 'B4', a: null }],
+      len:   s.len,
+      dot:   s.dot,
+      rest:  !tones.length,
+      vel:   s.vel ?? 90,
+    };
+  });
 
   // Original-Step an derselben Position durch die N neuen ersetzen
   track.data.splice(si, 1, ...explodedSteps);
@@ -14368,10 +15107,13 @@ window.scoreSelMakeTuplet = function() {
   }
 
   // Sub-Noten aus den ausgewählten Steps bauen
+  // Ganzer Akkord je Unternote (sub.notes); p/a = erster Ton für alten Code.
+  // Pausen bleiben Pausen (vorher wurde daraus fälschlich ein C4).
   const subNotes = sIdxs.map(si => {
     const s = track.data[si];
-    if (!s || s.rest || !s.notes?.length) return { p: 'C4', a: null };
-    return { p: s.notes[0].p, a: s.notes[0].a };
+    if (!s || s.rest || !s.notes?.length) return { rest: true, p: 'B4', a: null };
+    const notes = s.notes.map(n => ({ p: n.p, a: n.a ?? null }));
+    return { p: notes[0].p, a: notes[0].a, notes };
   });
 
   // Gemeinsamer Notenwert und Velocity (vom ersten Step)
@@ -14383,7 +15125,7 @@ window.scoreSelMakeTuplet = function() {
     vel: firstS.vel ?? 90,
     subdivision: n,
     subNotes: subNotes,
-    notes: [{ p: subNotes[0].p, a: subNotes[0].a }], // Fallback für Legacy-Code
+    notes: [{ p: (subNotes.find(x => !x.rest) || subNotes[0]).p, a: (subNotes.find(x => !x.rest) || subNotes[0]).a }], // Fallback für Legacy-Code
   };
 
   // Steps ersetzen: erste Position = neuer Tuplet-Step, Rest löschen
@@ -15272,8 +16014,12 @@ function metroSetBpm(bpm) {
   const sl = document.getElementById('metroBpmSlider');
   sl.value = metro.bpm;
   sl.style.setProperty('--sv', pct + '%');
-}
-
+  // NEU: BPM unabhängig von Session/Layern merken (entprellt)
+  try {
+    clearTimeout(metroSetBpm._t);
+    metroSetBpm._t = setTimeout(() => localStorage.setItem('ensemble_bpm', String(metro.bpm)), 250);
+  } catch(e) {}
+  }
 // Tap tempo
 function metroTap() {
   const now = performance.now();
@@ -15309,6 +16055,17 @@ document.getElementById('metroBpmUp').addEventListener('mousedown', function() {
 document.getElementById('metroBpmSlider').addEventListener('input', function() {
   metroSetBpm(parseInt(this.value));
 });
+
+function metroRestoreBpm() {
+  try {
+    const b = parseInt(localStorage.getItem('ensemble_bpm'));
+    if (b >= 30 && b <= 300) {
+      metroSetBpm(b);
+      if (typeof arpUpdateBpmDisplay === 'function') arpUpdateBpmDisplay();
+    }
+  } catch(e) {}
+}
+
 document.getElementById('metroSigSel').addEventListener('change', function() {
   metro.beats = parseInt(this.value);
   metro.beat  = 0;
@@ -15323,6 +16080,7 @@ document.getElementById('metroVolSlider').addEventListener('input', function() {
 
 metroBuildBeats();
 metroSetBpm(120);
+metroRestoreBpm();
 arpInstallBpmSync(); // jetzt ist metro definiert
 
 // ══════════════════════════════════════════════════════════════
@@ -16277,11 +17035,12 @@ function autoRestoreSession() {
     }
   } catch(e) { console.warn('Autorestore: Lesen fehlgeschlagen:', e); return false; }
 
-  try {
+    try {
     applySessionLayers(d);
   } catch(e) {
     console.warn('Autorestore: Anwenden fehlgeschlagen:', e);
   }
+  if (typeof metroRestoreBpm === 'function') metroRestoreBpm();   // NEU: separat gespeicherter BPM gewinnt
   // Wurden Layer angelegt, gilt der Restore als erfolgreich (sonst legt loadFile
   // zusätzlich einen Default-Layer an).
   if (!layers.length) return false;
@@ -18552,7 +19311,7 @@ if (scoreHeader && !document.getElementById('scoreFullscreenBtn')) {
     fsBtn.addEventListener('click', () => {
     // Nur das App-interne Layout umschalten
     const isFocus = document.body.classList.toggle('score-focus');
-    fsBtn.textContent = isFocus ? '✕ Verkleinern' : '⛶ Vollbild';
+    fsBtn.textContent = isFocus ? '✕ Mini' : '⛶ Vollbild';
 
     // Wir rufen einfach scoreRender() auf – genau wie der Play-Button. 
     // Das zwingt den Browser, das Layout komplett neu zu berechnen.
