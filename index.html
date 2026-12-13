@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v125</title>
+<title>Ensemble v126</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -1754,6 +1754,19 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   font-size: .8rem;
   padding: 3px 0;
 }
+/* Taktart-Knopf: gestapelte Ziffern wie in den Noten, gut lesbar */
+.score-sel-toolbar .score-ctrl-btn .score-ts-btn-glyph {
+  display: inline-flex !important; flex-direction: column; align-items: center;
+  font-family: serif !important; font-weight: 900 !important; font-size: 1.45rem !important;
+  line-height: .82 !important; color: inherit !important; transform: scaleX(1.25);
+}
+.score-sel-toolbar .score-ctrl-btn .score-ts-btn-glyph span {
+  font-size: inherit !important; color: inherit !important; font-weight: inherit !important;
+}
+/* Undo/Redo oben in der linken Werkzeugleiste */
+.score-undo-row { display: flex; gap: 3px; width: 100%; }
+.score-toolbar .score-undo-row .score-ctrl-btn { flex: 1 1 0; min-height: 40px; font-size: 1.5rem; font-weight: bold; padding: 0; }
+.score-toolbar .score-undo-row .score-ctrl-btn:disabled { opacity: .3; cursor: default; }
 
 /* Trennlinie */
 .score-toolbar .score-sep {
@@ -1962,6 +1975,26 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   /*font-family: 'Orbitron', monospace !important;*/
   /*font-weight: bold !important;*/
              }
+/* ── Kompakte Köpfe: alle Knöpfe in EINE Zeile, Knöpfe selbst NICHT kleiner
+   (Touch). Gespart wird an Abständen, Auswahlfeld-Breiten und Beschriftungen. */
+#scoreTracksContainer .score-track-header { gap: 1px 3px; }
+#scoreTracksContainer .score-track-header > span:first-child { font-size: .85rem !important; white-space: nowrap; }
+#scoreTracksContainer .score-track-header > select { max-width: 50px !important; min-width: 40px !important; }
+#scoreTracksContainer .score-track-header > select:nth-of-type(1) { max-width: 46px !important; } /* Schlüssel: nur Symbol */
+#scoreTracksContainer .score-track-header .score-ts-group { gap: 1px; }
+/* Noteneingabe-Zeile (beim Bearbeiten) immer als eigene Zeile darunter */
+#scoreTracksContainer .score-track-header > .score-editor-inline { flex-basis: 100%; }
+/* Knöpfe rechts der Auswahlfelder genauso hoch wie die Auswahlfelder (40px) */
+#scoreTracksContainer .score-track-header .score-btn { min-height: 40px; }
+/* Knöpfe ab +V wachsen in den freien Platz der Zeile (flex-grow verursacht
+   keinen Umbruch), höchstens 64px breit */
+#scoreTracksContainer .score-track-header > .score-btn { flex: 1 1 auto; max-width: 64px; }
+.score-header { gap: 2px; }
+/* Score-Kopf: größere Touch-Flächen (der Platz darunter war ungenutzt) */
+.score-header .score-btn { padding: 2px 5px; min-height: 38px; font-size: .82rem; }
+.score-header .score-metro-ctrl { gap: 2px; padding: 0 3px; margin-left: 2px; }
+.score-header .score-metro-ctrl .score-btn { min-height: 38px; min-width: 34px; }
+
 /* Editor-Inline: flexibel, aber mit kleiner Schrift */
 .score-editor-inline {
   display: inline-flex;
@@ -2788,7 +2821,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v125</div>
+    <div class="splash-version">v126</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3372,13 +3405,13 @@ input[type=range]::-webkit-slider-thumb {
           <button class="score-btn" id="scoreCompactBtn" onclick="scoreToggleCompact()" title="Track-Header und Keyboard aus-/einblenden">⛶ Komp.</button>
           <button class="score-btn" id="scoreKbInputBtn" onclick="scoreToggleKbInput()" title="Klaviatur-Eingabe">🎹 Eingabe</button>
           <button class="score-btn" id="velToggleBtn" onclick="window.toggleVelSidebar()" title="Velocity-Slider ein/aus">🎚 VEL</button>
-          <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎ Malen: AUS</button>
+          <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎ Malen</button>
           <button class="score-btn" id="gateToggleBtn" onclick="window.toggleGateSidebar()" title="Gate-Werkzeug ein/aus">🎚 GATE</button>
           <button class="score-btn active" id="scorePlayBtn"       onclick="scoreStartPlay(null,0)"   title="Alle Tracks von Anfang">▶ Alle</button>
           <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶ Ab ✦</button>
           <button class="score-btn"        id="scoreStopBtn"       onclick="scoreStopPlay()"          title="Stop" style="display:none">■ Stop</button>
-          <button class="score-btn" onclick="scoreExportJSON()">⬇ JSON</button>
-          <button class="score-btn" onclick="scoreImportJSON()">⬆ JSON laden</button>
+          <button class="score-btn" onclick="scoreExportJSON()" title="JSON speichern">⬇ JSON</button>
+          <button class="score-btn" onclick="scoreImportJSON()" title="JSON laden">⬆ JSON</button>
           <input type="file" id="scoreImportInput" accept=".json" style="display:none">
           <button class="score-btn" onclick="scoreOpenPrintPreview()" title="Druckvorschau">🖨</button>
           <div class="score-metro-ctrl">
@@ -3392,6 +3425,10 @@ input[type=range]::-webkit-slider-thumb {
 
         <div class="score-body">
           <div class="score-toolbar" id="scoreToolbar">
+            <div class="score-undo-row">
+              <button class="score-ctrl-btn" id="scoreUndoBtn" onclick="scoreUndo()" title="Rückgängig (Strg+Z)" disabled>↶</button>
+              <button class="score-ctrl-btn" id="scoreRedoBtn" onclick="scoreRedo()" title="Wiederholen (Strg+Y)" disabled>↷</button>
+            </div>
             <div class="score-sel-toolbar" id="scoreSelToolbar" style="display:none">
               <span id="scoreSelCount" style="font-size:.5rem;color:var(--accent);text-align:center">0</span>
               <button class="score-ctrl-btn" id="scoreTieBtn" onclick="scoreToggleTie()" style="display:none">⌒</button>
@@ -3401,6 +3438,7 @@ input[type=range]::-webkit-slider-thumb {
 			  <button class="score-ctrl-btn" id="scorePasteBtn" onclick="scoreSelPaste()">📋p</button>
               <button class="score-ctrl-btn" onclick="scoreSelDelete()">🗑</button>
               <button class="score-ctrl-btn score-sel-clear" onclick="scoreSelClearAll()">✕</button>
+              <button class="score-ctrl-btn" onclick="scoreSelTimeSigChange()" title="Taktart ab dem Takt der Auswahl ändern (gilt für alle Tracks)"><span class="score-ts-btn-glyph"><span>3</span><span>4</span></span></button>
               <button class="score-ctrl-btn" onclick="scoreSelToggleOttava(1)" title="8va: eine Oktave tiefer notieren, klingt wie geschrieben +8 (nochmal = aufheben)">8va</button>
               <button class="score-ctrl-btn" onclick="scoreSelToggleOttava(-1)" title="8vb: eine Oktave höher notieren, klingt wie geschrieben −8 (nochmal = aufheben)">8vb</button>
               <button class="score-ctrl-btn" id="scoreTupletBtn" onclick="scoreSelMakeTuplet()" title="Auswahl zu N-tole zusammenfassen" style="display:none">÷n</button>
@@ -9485,6 +9523,47 @@ const DUR_MAP = {'1n':4,'2n':2,'4n':1,'8n':.5,'16n':.25,'32n':.125,'64n':.0625};
 // num: Anzahl der Zähleinheiten (2,3,4,5,6,7,8,9,12...)
 // den: Notenwert der Zähleinheit (2=Halbe, 4=Viertel, 8=Achtel)
 function tsBeats(num, den) { return num * (4 / den); }
+// ── Taktartwechsel ────────────────────────────────────────────────
+// track.tsChanges = [{ bar: 5, num: 3, den: 4 }, …]  → ab Takt 5 gilt 3/4
+// (bar 1-basiert). Wird für ALLE Tracks gleich gesetzt (Taktstriche bündig).
+// Takt 1 = Anfangstaktart track.timeSigNum/timeSigDen.
+function scoreTimeSigAt(track, bar) {
+  let num = track.timeSigNum ?? 4, den = track.timeSigDen ?? 4;
+  (track.tsChanges || []).filter(c => c.bar <= bar).sort((a, b) => a.bar - b.bar)
+    .forEach(c => { num = c.num; den = c.den; });
+  return { num, den };
+}
+function scoreBarBeats(track, bar) { const t = scoreTimeSigAt(track, bar); return tsBeats(t.num, t.den); }
+function scoreTsChangeAt(track, bar) { return (track.tsChanges || []).find(c => c.bar === bar && bar > 1) || null; }
+// Liegt der Zeitpunkt t (in Schlägen) genau auf einem Taktstrich?
+function scoreIsBarBoundary(track, t) {
+  if (t <= 1e-6) return false;
+  let x = 0, bar = 1;
+  while (x < t - 1e-6 && bar < 100000) x += scoreBarBeats(track, bar++);
+  return Math.abs(x - t) < 1e-6;
+}
+// Erster Taktstrich NACH dem Zeitpunkt t
+function scoreNextBarBoundary(track, t) {
+  let x = 0, bar = 1;
+  while (x <= t + 1e-9 && bar < 100000) x += scoreBarBeats(track, bar++);
+  return x;
+}
+const SCORE_TS_GAP = 30; // Platz für die neue Taktart mitten in der Zeile (px)
+// Taktart-Zeichen (Zähler über Nenner), gleiche Darstellung wie am Zeilenanfang
+function scoreTimeSigSvg(num, den) {
+  return `<svg viewBox="0 0 28 50" height="50" width="28">
+      <text x="14" y="24" text-anchor="middle" font-family="serif" font-size="22" font-weight="bold" fill="#000">${num}</text>
+      <text x="14" y="46" text-anchor="middle" font-family="serif" font-size="22" font-weight="bold" fill="#000">${den}</text>
+    </svg>`;
+}
+// Taktart-Wechsel im Step: sitzt im Abstand LINKS vom Step (margin-left)
+function scoreMakeTsChangeEl(num, den) {
+  const d = document.createElement('div');
+  d.className = 'score-ts-change';
+  d.style.cssText = `position:absolute;left:${-SCORE_TS_GAP + 1}px;top:65px;width:28px;height:50px;pointer-events:none;z-index:20`;
+  d.innerHTML = scoreTimeSigSvg(num, den);
+  return d;
+}
 function tsLabel(num, den) { return `${num}/${den}`; }
 // Sinnvolle Default-Nenner für den Stepper
 const TIME_SIG_DENS = [2, 4, 8];
@@ -9539,6 +9618,17 @@ const factor  = DUR_MAP[s.len] / scoreMeasureUnit(measureMin, voiceMeasures[sIdx
     const vTupletW = (s.subdivision && s.subdivision > 1) ? 2 : 1;
     const vStepW = baseW * (s.dot ? 1.5 : 1) * vTupletW;
     wrap.style.cssText = `flex-shrink:0;height:100%;position:relative;width:${vStepW}px;`;
+    // Taktartwechsel: gleicher Platz wie in der Hauptstimme, sonst laufen die
+    // Stimmen auseinander. Das Zeichen selbst nur, wenn die Hauptstimme hier
+    // schon zu Ende ist (sonst zeichnet sie es).
+    if (sIdx === 0 || voiceMeasures[sIdx] !== voiceMeasures[sIdx - 1]) {
+      const vChg = scoreTsChangeAt(track, voiceMeasures[sIdx]);
+      if (vChg) {
+        wrap.style.marginLeft = `${SCORE_TS_GAP}px`;
+        const mainBars = scoreStepMeasures(track, track.data);
+        if (!mainBars.length || mainBars[mainBars.length - 1] < voiceMeasures[sIdx]) wrap.appendChild(scoreMakeTsChangeEl(vChg.num, vChg.den));
+      }
+    }
     if (s.subdivision && s.subdivision > 1 && s.subNotes && s.subNotes.length) {
       scoreRenderTupletInto(wrap, s, track, pMap, vStepW,
         scoreStemIsDown(track, voiceIdx, 70), scoreRestVoiceOffset(track, voiceIdx));
@@ -9917,7 +10007,7 @@ function scoreStepOverhang(el) {
 }
 // Linke/rechte Kante des sichtbaren Inhalts eines Steps (px relativ zum
 // Step-Anfang, ungestreckt). realMinX = Infinity, wenn der Step nichts enthält.
-function scoreStepExtents(el) {
+function scoreStepExtents(el, withTs = false) {
   let minX = Infinity, maxX = -Infinity;
   const w = parseFloat(el.style.width) || el.offsetWidth || 0;
   [...el.children].forEach(ch => {
@@ -9932,6 +10022,7 @@ function scoreStepExtents(el) {
     else if (ch.classList.contains('score-dot'))    { l = (parseFloat(ch.style.left) || 40) + tx; r = l + 4; }
     else if (ch.tagName.toLowerCase() === 'svg' && ch.classList.contains('score-sub-note-svg')) { l = ownLeft(6) + 4 + tx; r = l + 14; }
     else if (ch.tagName.toLowerCase() === 'svg' && ch.querySelector('.note-head')) { l = 6 + 4 + tx; r = 6 + 18 + tx; } // nur Noten-SVGs (keine Balken/Klammern)
+    else if (withTs && ch.classList.contains('score-ts-change')) { l = -SCORE_TS_GAP + 1; r = l + 28; } // Taktart-Wechsel (nur für den Druck-Abstand)
     else return; // Pausen, Haltebögen, Akkord-Hals usw. bleiben innerhalb
     minX = Math.min(minX, l); maxX = Math.max(maxX, r);
   });
@@ -10074,7 +10165,7 @@ function scoreResolveVoiceCollisions(track, timeline, pMap) {
     if (need <= 0) return;
     // Ende der aktiven Stimme VOR dem Verbreitern (Summe der Breiten; der
     // Rand vorn kommt erst später in scoreAlignFirstNotes dazu)
-    const mainEnd = mainEls.reduce((sum, m) => sum + (parseFloat(m?.style.width) || 0), 0);
+    const mainEnd = mainEls.reduce((sum, m) => sum + (parseFloat(m?.style.width) || 0) + (parseFloat(m?.style.marginLeft) || 0), 0);
     el.style.width = `${(parseFloat(el.style.width) || 0) + need + 3}px`;
     // Schlussstrich der aktiven Stimme mitschieben — nur wenn er wirklich am
     // Ende der letzten Note steht (bei unvollständigem letzten Takt gibt es keinen)
@@ -10359,6 +10450,9 @@ function scoreDrawOttavaBrackets(track, timeline, pMapBase) {
     };
     (data || []).forEach((st, i) => {
       const w = parseFloat(els[i]?.style.width) || 0;
+      const ml = parseFloat(els[i]?.style.marginLeft) || 0; // Platz für Taktartwechsel
+      if (run && ml) run.w += ml;
+      x += ml;
       const ott = st.ottava || 0;
       if (run && ott !== run.ott) flush();
       if (ott) {
@@ -10375,6 +10469,56 @@ function scoreDrawOttavaBrackets(track, timeline, pMapBase) {
     flush();
   });
 }
+// Taktart ab dem Takt der ersten ausgewählten Note ändern (für ALLE Tracks).
+// Takt 1 → Anfangstaktart aller Tracks; sonst Eintrag in tsChanges.
+window.scoreSelTimeSigChange = function() {
+  const first = [...scoreSelection].map(k => k.split('_').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+  if (!first) return;
+  const [tIdx, sIdx] = first;
+  const track = scoreTracks[tIdx];
+  if (!track) return;
+  const bar = scoreStepMeasures(track, track.data)[sIdx] || 1;
+  const cur = scoreTimeSigAt(track, bar);
+  const hasChange = !!scoreTsChangeAt(track, bar);
+  document.getElementById('scoreTsPopup')?.remove();
+  const pop = document.createElement('div');
+  pop.id = 'scoreTsPopup';
+  pop.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:100000;background:#1a1f2e;border:1px solid var(--accent);border-radius:8px;padding:12px 14px;color:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:.9rem';
+  const opts = (arr, v) => arr.map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${x}</option>`).join('');
+  pop.innerHTML = `
+    <div>Taktart ab Takt <b>${bar}</b> (alle Tracks)</div>
+    <div style="display:flex;gap:8px;align-items:center;font-size:1.2rem">
+      <select id="scoreTsNum" style="min-height:40px;font-size:1.1rem">${opts([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], cur.num)}</select>
+      <span>/</span>
+      <select id="scoreTsDen" style="min-height:40px;font-size:1.1rem">${opts([2,4,8,16], cur.den)}</select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="score-btn" id="scoreTsOk" style="min-height:40px">Übernehmen</button>
+      ${hasChange ? '<button class="score-btn" id="scoreTsDel" style="min-height:40px">Wechsel entfernen</button>' : ''}
+      <button class="score-btn" id="scoreTsCancel" style="min-height:40px">Abbrechen</button>
+    </div>`;
+  document.body.appendChild(pop);
+  const close = () => pop.remove();
+  pop.querySelector('#scoreTsCancel').onclick = close;
+  pop.querySelector('#scoreTsOk').onclick = () => {
+    const num = +pop.querySelector('#scoreTsNum').value, den = +pop.querySelector('#scoreTsDen').value;
+    scoreTracks.forEach(t => {
+      if (bar === 1) { t.timeSigNum = num; t.timeSigDen = den; return; }
+      t.tsChanges = (t.tsChanges || []).filter(c => c.bar !== bar);
+      // Wechsel auf die Taktart, die ohnehin gilt, braucht keinen Eintrag
+      const before = scoreTimeSigAt(t, bar - 1);
+      if (before.num !== num || before.den !== den) t.tsChanges.push({ bar, num, den });
+      t.tsChanges.sort((a, b) => a.bar - b.bar);
+    });
+    close(); scoreRender();
+    if (typeof scoreAutoSave === 'function') scoreAutoSave();
+  };
+  pop.querySelector('#scoreTsDel')?.addEventListener('click', () => {
+    scoreTracks.forEach(t => { t.tsChanges = (t.tsChanges || []).filter(c => c.bar !== bar); });
+    close(); scoreRender();
+    if (typeof scoreAutoSave === 'function') scoreAutoSave();
+  });
+};
 // Auswahl auf 8va (dir=1) / 8vb (dir=-1) setzen; sind schon alle so → entfernen
 window.scoreSelToggleOttava = function(dir) {
   const keys = [...scoreSelection];
@@ -11655,7 +11799,7 @@ function resizeScorePaper(retry=0) {
     const btn = document.getElementById('velPaintBtn');
     if (btn) {
       btn.classList.toggle('active', paintMode);
-      btn.textContent = paintMode ? '✎ Malen: AN' : '✎ Malen: AUS';
+      btn.textContent = '✎ Malen'; // an/aus zeigt die grüne Markierung
       btn.style.borderColor = paintMode ? '#69ff47' : '';
       btn.style.color       = paintMode ? '#69ff47' : '';
     }
@@ -11776,7 +11920,6 @@ const SCORE_MIN_UNIT = 1;   // Untergrenze der Skalierungseinheit (1 = Viertel).
                             // dass z.B. ein Takt nur mit einer Ganzen auf 40px schrumpft.
                             // 0 eintragen = keine Untergrenze.
 function scoreStepMeasures(track, data) {
-  const beatsPerBar = tsBeats(track.timeSigNum ?? 4, track.timeSigDen ?? 4);
   const out = [];
   let measure = 1, acc = 0;
   (data || []).forEach((s, i) => {
@@ -11784,7 +11927,7 @@ function scoreStepMeasures(track, data) {
     let d = (DUR_MAP[s.len] || 1) * (s.dot ? 1.5 : 1);
     if (s.subdivision > 1) d *= 2;
     acc += d;
-    if (acc >= beatsPerBar - 1e-6) { measure++; acc = 0; }
+    if (acc >= scoreBarBeats(track, measure) - 1e-6) { measure++; acc = 0; } // Taktlänge je Takt (Taktartwechsel)
   });
   return out;
 }
@@ -11811,6 +11954,7 @@ function scoreMeasureUnit(mins, measure, fallback) {
 function scoreRender() {
   const container = document.getElementById('scoreTracksContainer');
   if (!container) return;
+  scoreHistSchedule(); // Undo/Redo: Änderung (verzögert) als Schritt merken
   // NEU: Maximale Anzahl an Vorzeichen über alle Tracks ermitteln
   let maxAccidentals = 0;
   scoreTracks.forEach(t => {
@@ -12072,7 +12216,7 @@ scoreTracks.forEach(t => {
 if (s.subdivision > 1) stepDur *= 2;
 acc += stepDur;
         noteInBar++;
-        if (acc >= beatsPerBar - 1e-6) { measure++; noteInBar = 1; acc = 0; }
+        if (acc >= scoreBarBeats(track, measure) - 1e-6) { measure++; noteInBar = 1; acc = 0; }
       });
     }
 
@@ -12082,6 +12226,13 @@ acc += stepDur;
       const step = document.createElement('div');
       step.className = 'score-step';
       step.dataset.sidx = sIdx;
+      // Taktartwechsel am Taktanfang: Platz davor + Taktart-Zeichen
+      const tsChg = (stepIdxInfo[sIdx]?.noteInBar === 1) ? scoreTsChangeAt(track, stepIdxInfo[sIdx].measure) : null;
+      if (tsChg) {
+        step.style.marginLeft = `${SCORE_TS_GAP}px`;
+        totalX += SCORE_TS_GAP;
+        step.appendChild(scoreMakeTsChangeEl(tsChg.num, tsChg.den));
+      }
       /*const baseW = (s.len==='32n' ? 30 : DUR_MAP[s.len] * STEP_W);*/
       // Basisbreite der 64tel (kleinste Einheit) – anpassbar!
  // z.B. 10px oder 12px
@@ -12412,7 +12563,7 @@ durSum += actualDur;
 totalX += stepW;
 
       /*const beatsPerBar = tsBeats(track.timeSigNum ?? 4, track.timeSigDen ?? 4);*/
-      if (Math.round(durSum * 1000) % Math.round(beatsPerBar * 1000) === 0) {
+      if (scoreIsBarBoundary(track, durSum)) {
         const b = document.createElement('div');
         b.className = 'score-bar-line';
         b.style.left = `${totalX - 1}px`;
@@ -12420,7 +12571,7 @@ totalX += stepW;
       } else {
         // Note reicht über den Taktstrich hinaus → roter Strich an der Stelle,
         // wo der Takt eigentlich enden müsste (Takt überfüllt)
-        const barEnd = (Math.floor(prevDurSum / beatsPerBar + 1e-9) + 1) * beatsPerBar;
+        const barEnd = scoreNextBarBoundary(track, prevDurSum);
         if (durSum > barEnd + 1e-6) {
           const b = document.createElement('div');
           b.className = 'score-bar-line score-bar-error';
@@ -12478,8 +12629,8 @@ totalX += stepW;
         let t = 0, x = 0;
         track.voices[longest].data.forEach((st, i) => {
           t += stepDur(st);
-          x += parseFloat(ov.children[i]?.style.width) || 0;
-          if (t > mainDur + 1e-6 && Math.round(t * 1000) % Math.round(beatsPerBar * 1000) === 0) {
+          x += (parseFloat(ov.children[i]?.style.width) || 0) + (parseFloat(ov.children[i]?.style.marginLeft) || 0);
+          if (t > mainDur + 1e-6 && scoreIsBarBoundary(track, t)) {
             const b = document.createElement('div');
             b.className = 'score-bar-line';
             b.style.left = `${x - 1}px`;
@@ -13723,6 +13874,7 @@ window.scoreAddTrack = function() {
   const last = scoreTracks[scoreTracks.length-1];
   scoreTracks.push({ clef:last.clef, key:last.key ?? 'C-Dur',
     timeSigNum: last.timeSigNum ?? 4, timeSigDen: last.timeSigDen ?? 4, layerIdx: last.layerIdx ?? 0,
+    tsChanges: JSON.parse(JSON.stringify(last.tsChanges || [])), // Taktartwechsel gelten für alle Tracks
     data:[{notes:[{p:'C4',a:null}],len:'4n',rest:false,dot:false}] });
   scoreRender();
 };
@@ -13734,7 +13886,7 @@ function scoreApplyCompact(on) {
   const p = document.getElementById('scorePanel');
   if (p) p.classList.toggle('score-compact', !!on);
   const b = document.getElementById('scoreCompactBtn');
-  if (b) { b.classList.toggle('active', !!on); b.textContent = on ? '⛶ Kompakt: AN' : '⛶ Kompakt'; }
+  if (b) { b.classList.toggle('active', !!on); b.textContent = '⛶ Kompakt'; } // an/aus zeigt .active
 }
 window.scoreToggleCompact = function() {
   const p = document.getElementById('scorePanel');
@@ -13750,7 +13902,7 @@ window.scoreToggleKbInput = function() {
   const btn = document.getElementById('scoreKbInputBtn');
   if (btn) {
     btn.classList.toggle('active', scoreKbInput);
-    btn.textContent = scoreKbInput ? '🎹 Eingabe: AN' : '🎹 Klaviatur-Eingabe';
+    btn.textContent = '🎹 Eingabe'; // an/aus zeigt .active
   }
   if (scoreKbInput) {
     // Cursor ans Ende des ersten Tracks setzen
@@ -14127,6 +14279,7 @@ let _scoreAutoSaveTimer = null;
 let _lastScoreJson = null;
 
 function scoreAutoSave() {
+  scoreHistSchedule(); // Undo/Redo
   clearTimeout(_scoreAutoSaveTimer);
   _scoreAutoSaveTimer = setTimeout(() => {
     try {
@@ -14146,10 +14299,90 @@ function scoreAutoRestore() {
     const loaded = JSON.parse(raw);
     if (Array.isArray(loaded) && loaded.length) {
       scoreTracks = loaded;
+      scoreHistReset(); // geladener Stand = Ausgangspunkt, nicht rückgängig machbar
       scoreRender();
     }
   } catch(e) {}
 }
+
+// ── Undo / Redo ───────────────────────────────────────────────
+// Schnappschuss-Verfahren: Nach jeder Änderung (scoreRender / scoreAutoSave)
+// wird verzögert der komplette Notenstand als JSON verglichen. Hat er sich
+// geändert, wandert der alte Stand auf den Undo-Stapel. Schnelle Folgen
+// (z. B. Malen) werden so zu EINEM Schritt zusammengefasst.
+// Die aktive Stimme (activeVoiceIdx) zählt nicht als Änderung.
+// var statt let: scoreRender kann schon vor dieser Stelle laufen.
+var SCORE_HIST_MAX = 100;
+var _scoreHistUndo = [], _scoreHistRedo = [], _scoreHistCur = null, _scoreHistTimer = null;
+function scoreHistKey() {
+  return JSON.stringify(scoreTracks, (k, v) => k === 'activeVoiceIdx' ? undefined : v);
+}
+function scoreHistUpdateBtns() {
+  const u = document.getElementById('scoreUndoBtn'), r = document.getElementById('scoreRedoBtn');
+  if (u) u.disabled = !(_scoreHistUndo && _scoreHistUndo.length);
+  if (r) r.disabled = !(_scoreHistRedo && _scoreHistRedo.length);
+}
+function scoreHistCommit() {
+  clearTimeout(_scoreHistTimer); _scoreHistTimer = null;
+  let snap;
+  try { snap = scoreHistKey(); } catch (e) { return; }
+  if (_scoreHistCur === null) { _scoreHistCur = snap; scoreHistUpdateBtns(); return; }
+  if (snap === _scoreHistCur) return;
+  _scoreHistUndo.push(_scoreHistCur);
+  if (_scoreHistUndo.length > SCORE_HIST_MAX) _scoreHistUndo.shift();
+  _scoreHistRedo = [];
+  _scoreHistCur = snap;
+  scoreHistUpdateBtns();
+}
+function scoreHistSchedule() {
+  if (!_scoreHistUndo) return; // Variablen noch nicht initialisiert
+  clearTimeout(_scoreHistTimer);
+  _scoreHistTimer = setTimeout(scoreHistCommit, 400);
+}
+function scoreHistReset() {
+  clearTimeout(_scoreHistTimer); _scoreHistTimer = null;
+  _scoreHistUndo = []; _scoreHistRedo = []; _scoreHistCur = null;
+  scoreHistUpdateBtns();
+}
+function scoreHistApply(snap) {
+  const act = scoreTracks.map(t => t.activeVoiceIdx);
+  const loaded = JSON.parse(snap);
+  loaded.forEach((t, i) => {
+    const nV = (t.voices && t.voices.length) || 1;
+    t.activeVoiceIdx = Math.min(Math.max(act[i] ?? 0, 0), nV - 1);
+    scoreMigrateTrack(t);
+  });
+  scoreTracks = loaded;
+  scoreSelClear();
+  scoreActive = null;
+  scoreSelUpdateToolbar();
+  scoreRender();
+  clearTimeout(_scoreHistTimer); _scoreHistTimer = null;
+  try { _scoreHistCur = scoreHistKey(); } catch (e) { _scoreHistCur = snap; }
+  scoreHistUpdateBtns();
+  scoreAutoSave();
+  clearTimeout(_scoreHistTimer); _scoreHistTimer = null;
+}
+window.scoreUndo = function() {
+  scoreHistCommit(); // noch nicht erfasste Änderung zuerst sichern
+  if (!_scoreHistUndo.length) return;
+  _scoreHistRedo.push(_scoreHistCur);
+  scoreHistApply(_scoreHistUndo.pop());
+};
+window.scoreRedo = function() {
+  scoreHistCommit();
+  if (!_scoreHistRedo.length) return;
+  _scoreHistUndo.push(_scoreHistCur);
+  scoreHistApply(_scoreHistRedo.pop());
+};
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const tg = e.target && e.target.tagName;
+  if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); scoreUndo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); scoreRedo(); }
+});
 
 window.scoreExportJSON = function() {
   // NEU: Layer-Name zusätzlich zum Index mitschreiben. Reine Info für den Export,
@@ -14159,6 +14392,9 @@ window.scoreExportJSON = function() {
     const presetName = l ? (engine.soundfonts[l.sfIdx]?.presets[l.presetIdx]?.name ?? null) : null;
     return { ...t, layerName: l ? (l.label || presetName) : null, layerPreset: presetName };
   });
+  // Tempo des Stücks im ersten Track mitschreiben (Datei bleibt eine Track-Liste,
+  // damit ältere Versionen sie weiterhin laden können)
+  if (out.length && typeof metro !== 'undefined') out[0].bpm = metro.bpm;
   const blob = new Blob([JSON.stringify(out, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -14173,7 +14409,12 @@ document.getElementById('scoreImportInput')?.addEventListener('change', function
   const r = new FileReader();
   r.onload = e => {
     try {
-      scoreTracks = JSON.parse(e.target.result);
+      const loaded = JSON.parse(e.target.result);
+      // Tempo übernehmen (falls in der Datei) und aus den Track-Daten entfernen
+      const bpm = Array.isArray(loaded) ? loaded.find(t => t && typeof t.bpm === 'number')?.bpm : undefined;
+      if (Array.isArray(loaded)) loaded.forEach(t => { if (t) delete t.bpm; });
+      scoreTracks = loaded;
+      if (typeof bpm === 'number' && typeof window.metroSetBpm === 'function') window.metroSetBpm(bpm);
       scoreRender();
       scoreAutoSave();
     } catch(err) { alert('Ungültige JSON-Datei'); }
@@ -14320,12 +14561,11 @@ function scoreRenderPrintGroupsUI() {
 // Zerlegt einen Track in Takte (Arrays von sIdx), anhand von timeSigNum als Beat-Grenze
 function scoreMeasuresForTrack(track) {
   // gleiche Rechnung wie im Editor: Taktart inkl. Nenner, N-tolen zählen doppelt
-  const beatsPerBar = tsBeats(track.timeSigNum ?? 4, track.timeSigDen ?? 4);
   const measures = []; let cur = []; let acc = 0;
   track.data.forEach((s, sIdx) => {
     cur.push(sIdx);
     acc += (DUR_MAP[s.len] || 1) * (s.dot ? 1.5 : 1) * ((s.subdivision > 1) ? 2 : 1);
-    if (acc >= beatsPerBar - 1e-6) { measures.push(cur); cur = []; acc = 0; }
+    if (acc >= scoreBarBeats(track, measures.length + 1) - 1e-6) { measures.push(cur); cur = []; acc = 0; } // Taktlänge je Takt
   });
   if (cur.length) measures.push(cur);
   return measures;
@@ -14502,7 +14742,7 @@ function scoreRenderPrintPagesInner() {
     sIdxs.forEach(si => {
       const el = liveTimeline.querySelector(`.score-step[data-sidx="${si}"]`);
       if (!el) return;
-      const ex = scoreStepExtents(el);
+      const ex = scoreStepExtents(el, true);
       if (prev && prev.w > 0 && ex.realMinX !== Infinity) {
         // rechte Kante der vorigen Note + 2px Luft muss vor die linke Kante dieser passen
         minScale = Math.max(minScale, (prev.maxX + 2 - ex.realMinX) / prev.w);
@@ -14590,10 +14830,18 @@ function scoreRenderPrintPagesInner() {
       const keyClone  = liveRow?.querySelector('.score-key-sig')?.cloneNode(true);
       if (clefClone) { clefClone.style.position = 'static'; lineDiv.appendChild(clefClone); }
       if (keyClone)  { keyClone.style.position  = 'static'; lineDiv.appendChild(keyClone); }
-      // Taktart nur in der ersten Zeile (wie im Notensatz üblich)
+      // Taktart in der ersten Zeile — und am Zeilenanfang, wenn genau dort ein
+      // Taktartwechsel liegt (das Zeichen im Step läge sonst links außerhalb)
+      const lineTsChg = m > 0 ? scoreTsChangeAt(track, m + 1) : null;
       if (m === 0) {
         const tsClone = liveRow?.querySelector('.score-time-sig')?.cloneNode(true);
         if (tsClone) { tsClone.style.position = 'static'; tsClone.style.borderRight = 'none'; tsClone.style.background = 'transparent'; lineDiv.appendChild(tsClone); }
+      } else if (lineTsChg) {
+        const ts = document.createElement('div');
+        ts.className = 'score-time-sig';
+        ts.style.cssText = 'flex-shrink:0;width:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%';
+        ts.innerHTML = scoreTimeSigSvg(lineTsChg.num, lineTsChg.den);
+        lineDiv.appendChild(ts);
       }
 
       const liveTimeline = liveRow?.querySelector('.score-timeline');
@@ -14637,6 +14885,8 @@ function scoreRenderPrintPagesInner() {
         // Editor-Taktstriche entfernen — der Druck zeichnet eigene (siehe unten),
         // die Editor-Striche würden sonst durch ausgewichene Köpfe laufen
         fullClone.querySelectorAll('.score-bar-line').forEach(b => b.remove());
+        // Taktart-Wechsel direkt am Zeilenanfang steht schon vorne in der Zeile
+        fullClone.querySelector(`.score-step[data-sidx="${measures[0][0]}"] > .score-ts-change`)?.remove();
         // Alles außerhalb des Taktbereichs dieser Zeile ausblenden — sonst
         // schauen im Rand links/rechts schon Noten (und Balken) der Nachbar-
         // Takte herein. Positionen kommen vom Live-Original (gleiche Reihenfolge).
