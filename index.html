@@ -1003,8 +1003,20 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   border-radius:5px;cursor:pointer;transition:all .12s;white-space:nowrap}
 .pdf-close-btn:hover{background:rgba(255,64,96,.1);box-shadow:var(--glow2)}
 .pdf-zoom-ctrl{display:flex;align-items:center;gap:6px}
-.pdf-canvas-wrap{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:12px}
-#pdfCanvas{max-width:100%;box-shadow:0 4px 32px rgba(0,0,0,.6);border-radius:3px}
+.pdf-canvas-wrap{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:flex-start;padding:12px}
+#pdfPageBox{position:relative;margin:0 auto;flex-shrink:0;line-height:0}
+#pdfCanvas{display:block;box-shadow:0 4px 32px rgba(0,0,0,.6);border-radius:3px}
+#pdfAnnCanvas{position:absolute;left:0;top:0;pointer-events:none}
+/* PDF-Notenebene */
+.pdfann-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 10px;background:#0b0f1c;border-bottom:1px solid var(--border);flex-shrink:0}
+.pdfann-bar .pdf-nav-btn{min-height:36px;min-width:36px;padding:2px 7px}
+.pdfann-bar .pdf-nav-btn.active,#pdfAnnToggle.active{background:#00e5ff;color:#000;border-color:#00e5ff}
+.pdfann-glyph{font-family:'Bravura',serif !important;font-size:1.3rem !important;line-height:1 !important}
+.pdfann-sep{width:1px;height:26px;background:var(--border);margin:0 3px}
+.pdfann-hint{font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--accent3);flex-basis:100%}
+#pdfPageBox.pdfann-rect{touch-action:none}
+.pdfann-lupe{position:fixed;z-index:100000;border:2px solid #00b8d4;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;background:#fff}
+
 
 .midi-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;
   padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -1317,8 +1329,9 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   line-height: 1.0;
   border-radius: 5px;
   }
-.score-header{display:flex;gap:2px;align-items:center;flex-wrap:wrap;
-  padding:2px 4px;flex-shrink:0;border-bottom:1px solid var(--border);background:var(--panel)}
+.score-header{display:flex;gap:2px;align-items:center;flex-wrap:nowrap;
+  padding:2px 4px;flex-shrink:0;border-bottom:1px solid var(--border);background:var(--panel);
+  overflow:hidden}
 .score-body{display:flex;flex-direction:row;align-items:stretch;flex:1;min-height:0;width:100%;overflow:hidden}
 /*vielleich brauchen wir es nochmal
 .score-toolbar {
@@ -1763,6 +1776,30 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .score-sel-toolbar .score-ctrl-btn .score-ts-btn-glyph span {
   font-size: inherit !important; color: inherit !important; font-weight: inherit !important;
 }
+/* Eingabeart-Auswahl im Score-Header */
+.score-header select.score-input-mode { min-height: 38px; font-size: .82rem; padding: 2px 14px 2px 5px; width: 76px; cursor: pointer;
+  -webkit-appearance: none; appearance: none; text-overflow: clip;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px center;
+  background-color: rgb(239,239,239) !important; color: #000 !important; font-family: Arial, sans-serif !important;
+  border: 2px outset #000 !important; border-radius: 5px !important; }
+.score-header select.score-input-mode.active { background-color: #00e5ff !important; border-color: #00b8d4 !important; }
+/* Touch-Eingabe: Leiste (Vorzeichen einmalig, Akkord-Schalter) */
+.score-touch-panel { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; width: 100%; margin-top: 3px; }
+.score-toolbar .score-touch-panel .score-ctrl-btn { min-height: 40px; font-size: 1.15rem; padding: 0; }
+.score-toolbar .score-touch-panel .score-touch-chord { grid-column: 1 / -1; font-size: .85rem; }
+.score-toolbar .score-touch-panel .score-ctrl-btn.active { background: #00e5ff; color: #000; border-color: #00e5ff; }
+/* Touch-Modus: Tippen/Wischen normal, langes Drücken = Ton setzen */
+#scoreTracksContainer.score-touch-mode .score-timeline { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#scoreTracksContainer.score-touch-mode .score-end-zone { width: 72px !important; background: rgba(0,229,255,.05); }
+#scoreTracksContainer.score-touch-mode .score-step-idx { color: #00a6c0; }
+/* Touch-Vorschau: Hilfslinie, Geisterkopf, Lupe */
+.score-touch-guide { position: fixed; height: 2px; background: rgba(0,229,255,.8); pointer-events: none; z-index: 99990; }
+.score-touch-ghost { position: fixed; border-radius: 50%; background: rgba(0,170,200,.75); transform: rotate(-20deg); pointer-events: none; z-index: 99991; }
+.score-touch-lupe { position: fixed; width: 120px; background: #fff; color: #000; border: 2px solid #00b8d4; border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; z-index: 99992; text-align: center; padding: 4px 0 2px; }
+.score-touch-lupe .stl-name { font: bold 1.6rem/1.1 sans-serif; }
+.score-touch-lupe .stl-hint { font-size: .7rem; color: #555; }
 /* Undo/Redo oben in der linken Werkzeugleiste */
 .score-undo-row { display: flex; gap: 3px; width: 100%; }
 .score-toolbar .score-undo-row .score-ctrl-btn { flex: 1 1 0; min-height: 40px; font-size: 1.5rem; font-weight: bold; padding: 0; }
@@ -1994,6 +2031,28 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .score-header .score-btn { padding: 2px 5px; min-height: 38px; font-size: .82rem; }
 .score-header .score-metro-ctrl { gap: 2px; padding: 0 3px; margin-left: 2px; }
 .score-header .score-metro-ctrl .score-btn { min-height: 38px; min-width: 34px; }
+/* Score-Kopf: immer EINE Zeile. Kurze Symbol-Beschriftungen; wird es eng,
+   dürfen die Knöpfe schmaler werden (mind. 30px, bleibt gut antippbar). */
+.score-header, .score-panel.score-fullscreen .score-header { flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+.score-header::-webkit-scrollbar { display: none; }
+/* nie breiter als der Bildschirm (sonst wird der Rest einfach abgeschnitten) */
+.score-header { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
+/* Hochformat: Platz nach unten ist da → in zweite Zeile umbrechen, alles erreichbar */
+@media (orientation: portrait) {
+  .score-header, .score-panel.score-fullscreen .score-header { flex-wrap: wrap !important; overflow: visible !important; row-gap: 3px; }
+  .score-header > .score-btn { flex: 0 1 auto; min-width: 38px; }
+}
+/* Vollbild-Knopf immer ganz vorne (im Hochformat sonst nicht erreichbar) */
+#scoreFullscreenBtn { order: -1; margin-left: 0 !important; flex: 0 0 auto !important; min-width: 38px !important; }
+/* Browser-Scrollverankerung aus: sie verschiebt beim Einfügen von Steps die
+   Ansicht selbst und kämpft dann mit der Wiederherstellung (Zittern) */
+#scoreTracksContainer, #scoreTracksContainer .score-track-row, .score-scroll-area { overflow-anchor: none; }
+.score-header > .score-btn { flex: 1 1 auto; min-width: 30px; max-width: 64px; padding: 2px 3px; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.score-header > select.score-input-mode { flex: 0 0 64px; width: 64px; padding: 2px 12px 2px 3px; font-size: .8rem; }
+.score-header .score-metro-lbl { display: none; }
+.score-header .score-metro-ctrl { flex: 0 0 auto; padding: 0; margin-left: 0; gap: 1px; }
+.score-header .score-metro-ctrl .score-btn { min-width: 28px; padding: 2px 4px; }
+.score-header .score-metro-val { width: 36px; min-width: 30px; }
 
 /* Editor-Inline: flexibel, aber mit kleiner Schrift */
 .score-editor-inline {
@@ -3400,18 +3459,22 @@ input[type=range]::-webkit-slider-thumb {
       <div class="score-panel panel" id="scorePanel">
         <div class="score-header">
           <span style="display: none;font-size:1.0rem;letter-spacing:.14em;color:var(--accent);text-transform:uppercase">🎵 Noten-Editor</span>
-          <button class="score-btn" onclick="scoreAddTrack()">+ Track</button>
+          <button class="score-btn" onclick="scoreAddTrack()" title="Track hinzufügen">+Tr</button>
           <!-- NEU -->
-          <button class="score-btn" id="scoreCompactBtn" onclick="scoreToggleCompact()" title="Track-Header und Keyboard aus-/einblenden">⛶ Komp.</button>
-          <button class="score-btn" id="scoreKbInputBtn" onclick="scoreToggleKbInput()" title="Klaviatur-Eingabe">🎹 Eingabe</button>
-          <button class="score-btn" id="velToggleBtn" onclick="window.toggleVelSidebar()" title="Velocity-Slider ein/aus">🎚 VEL</button>
-          <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎ Malen</button>
-          <button class="score-btn" id="gateToggleBtn" onclick="window.toggleGateSidebar()" title="Gate-Werkzeug ein/aus">🎚 GATE</button>
-          <button class="score-btn active" id="scorePlayBtn"       onclick="scoreStartPlay(null,0)"   title="Alle Tracks von Anfang">▶ Alle</button>
-          <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶ Ab ✦</button>
-          <button class="score-btn"        id="scoreStopBtn"       onclick="scoreStopPlay()"          title="Stop" style="display:none">■ Stop</button>
-          <button class="score-btn" onclick="scoreExportJSON()" title="JSON speichern">⬇ JSON</button>
-          <button class="score-btn" onclick="scoreImportJSON()" title="JSON laden">⬆ JSON</button>
+          <button class="score-btn" id="scoreCompactBtn" onclick="scoreToggleCompact()" title="Kompakt: Track-Header und Keyboard aus-/einblenden">▤</button>
+          <select class="score-btn score-input-mode" id="scoreInputModeSel" onchange="scoreSetInputMode(this.value)" title="Eingabeart">
+            <option value="std">✋ Std</option>
+            <option value="kb">🎹 Klav</option>
+            <option value="touch">☝ Touch</option>
+          </select>
+          <button class="score-btn" id="velToggleBtn" onclick="window.toggleVelSidebar()" title="Velocity-Slider ein/aus">VEL</button>
+          <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎</button>
+          <button class="score-btn" id="gateToggleBtn" onclick="window.toggleGateSidebar()" title="Gate-Werkzeug ein/aus">GT</button>
+          <button class="score-btn active" id="scorePlayBtn"       onclick="scoreStartPlay(null,0)"   title="Alle Tracks von Anfang">▶</button>
+          <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶✦</button>
+          <button class="score-btn"        id="scoreStopBtn"       onclick="scoreStopPlay()"          title="Stop" style="display:none">■</button>
+          <button class="score-btn" onclick="scoreExportJSON()" title="Als JSON speichern">💾</button>
+          <button class="score-btn" onclick="scoreImportJSON()" title="JSON laden">📂</button>
           <input type="file" id="scoreImportInput" accept=".json" style="display:none">
           <button class="score-btn" onclick="scoreOpenPrintPreview()" title="Druckvorschau">🖨</button>
           <div class="score-metro-ctrl">
@@ -3420,7 +3483,7 @@ input[type=range]::-webkit-slider-thumb {
             <input type="number" class="score-metro-val" id="scoreMetroDisp" min="30" max="300" value="120">
             <button class="score-btn" id="scoreMetroUp" title="BPM +1">+</button>
           </div>
-          <button class="score-btn" id="scoreSyncScrollBtn" onclick="scoreToggleSyncScroll()" title="Alle Tracks gemeinsam scrollen (taktbezogen)">⇆ Sync</button>
+          <button class="score-btn" id="scoreSyncScrollBtn" onclick="scoreToggleSyncScroll()" title="Alle Tracks gemeinsam scrollen (taktbezogen)">⇆</button>
         </div>
 
         <div class="score-body">
@@ -3428,6 +3491,12 @@ input[type=range]::-webkit-slider-thumb {
             <div class="score-undo-row">
               <button class="score-ctrl-btn" id="scoreUndoBtn" onclick="scoreUndo()" title="Rückgängig (Strg+Z)" disabled>↶</button>
               <button class="score-ctrl-btn" id="scoreRedoBtn" onclick="scoreRedo()" title="Wiederholen (Strg+Y)" disabled>↷</button>
+            </div>
+            <div class="score-touch-panel" id="scoreTouchPanel" style="display:none">
+              <button class="score-ctrl-btn" data-tacc="#" onclick="scoreTouchSetAcc('#')" title="Nächste Note mit Kreuz">♯</button>
+              <button class="score-ctrl-btn" data-tacc="b" onclick="scoreTouchSetAcc('b')" title="Nächste Note mit b">♭</button>
+              <button class="score-ctrl-btn" data-tacc="n" onclick="scoreTouchSetAcc('n')" title="Nächste Note mit Auflösungszeichen">♮</button>
+              <button class="score-ctrl-btn score-touch-chord" id="scoreTouchChordBtn" onclick="scoreTouchToggleChord()" title="An: Ton zum angetippten Step hinzufügen (Akkord). Aus: Tonhöhe ändern">+Akk</button>
             </div>
             <div class="score-sel-toolbar" id="scoreSelToolbar" style="display:none">
               <span id="scoreSelCount" style="font-size:.5rem;color:var(--accent);text-align:center">0</span>
@@ -3535,10 +3604,42 @@ input[type=range]::-webkit-slider-thumb {
       <button class="pdf-nav-btn" id="pdfZoomIn">＋</button>
       <button class="pdf-nav-btn" id="pdfZoomFit">⊡ Fit</button>
     </div>
+    <button class="pdf-nav-btn" id="pdfAnnToggle" onclick="pdfAnnCmd('toggle')" title="Noten im PDF ergänzen">✎ Noten</button>
     <button class="pdf-close-btn" id="pdfCloseBtn">✕ Schließen</button>
   </div>
+  <div class="pdfann-bar" id="pdfAnnBar" style="display:none">
+    <button class="pdf-nav-btn" data-k="add" onclick="pdfAnnCmd('add')" title="Bereich aufziehen: Noten auf die vorhandenen Linien setzen">▭ Ergänzen</button>
+    <button class="pdf-nav-btn" data-k="replace" onclick="pdfAnnCmd('replace')" title="Bereich aufziehen: weiß abdecken und neu schreiben">▭ Ersetzen</button>
+    <span class="pdfann-sep"></span>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="1n" onclick="pdfAnnCmd('len','1n')" title="Ganze"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="2n" onclick="pdfAnnCmd('len','2n')" title="Halbe"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="4n" onclick="pdfAnnCmd('len','4n')" title="Viertel"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="8n" onclick="pdfAnnCmd('len','8n')" title="Achtel"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="16n" onclick="pdfAnnCmd('len','16n')" title="Sechzehntel"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="32n" onclick="pdfAnnCmd('len','32n')" title="32tel"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-len="64n" onclick="pdfAnnCmd('len','64n')" title="64tel"></button>
+    <button class="pdf-nav-btn" data-k="dot" onclick="pdfAnnCmd('dot')" title="Punktiert">•</button>
+    <button class="pdf-nav-btn pdfann-glyph" data-k="rest" onclick="pdfAnnCmd('rest')" title="Pause statt Note"></button>
+    <span class="pdfann-sep"></span>
+    <button class="pdf-nav-btn pdfann-glyph" data-acc="#" onclick="pdfAnnCmd('acc','#')" title="Kreuz (nächste Note)"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-acc="b" onclick="pdfAnnCmd('acc','b')" title="b (nächste Note)"></button>
+    <button class="pdf-nav-btn pdfann-glyph" data-acc="n" onclick="pdfAnnCmd('acc','n')" title="Auflösungszeichen (nächste Note)"></button>
+    <button class="pdf-nav-btn" data-k="move" onclick="pdfAnnCmd('move')" title="Verschieben: Zeichen anfassen = nur dieses Zeichen (waagerecht + Tonhöhe), freie Stelle = ganzer Bereich">✥</button>
+    <button class="pdf-nav-btn" data-k="lines" onclick="pdfAnnCmd('lines')" title="Linien eines Bereichs neu antippen (oberste, dann unterste)">≡</button>
+    <button class="pdf-nav-btn" data-k="bar" onclick="pdfAnnCmd('bar')" title="Taktstrich setzen">┃</button>
+    <button class="pdf-nav-btn" data-k="erase" onclick="pdfAnnCmd('erase')" title="Radierer">⌫</button>
+    <span class="pdfann-sep"></span>
+    <button class="pdf-nav-btn" data-k="undo" onclick="pdfAnnCmd('undo')" title="Rückgängig" disabled>↶</button>
+    <button class="pdf-nav-btn" data-k="redo" onclick="pdfAnnCmd('redo')" title="Wiederholen" disabled>↷</button>
+    <button class="pdf-nav-btn" onclick="pdfAnnCmd('export')" title="Als neues PDF speichern">💾 PDF</button>
+    <button class="pdf-nav-btn" data-k="clear" onclick="pdfAnnCmd('clear')" title="Alle Ergänzungen dieses PDFs löschen (Original wiederherstellen)">🗑</button>
+    <span class="pdfann-hint" id="pdfAnnHint"></span>
+  </div>
   <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
-    <canvas id="pdfCanvas"></canvas>
+    <div id="pdfPageBox">
+      <canvas id="pdfCanvas"></canvas>
+      <canvas id="pdfAnnCanvas"></canvas>
+    </div>
   </div>
 </div>
 
@@ -10692,6 +10793,9 @@ function scoreSetTimeout(fn, delay) {
       }
 let scoreTrackPos    = [];
 let scoreKbInput     = false;
+let scoreTouchInput  = false; // Touch-Eingabe (nutzt Cursor wie die Klaviatur-Eingabe)
+let scoreTouchAcc    = null;  // einmaliges Vorzeichen für die nächste Note: '#','b','n'
+let scoreTouchChord  = false; // an: Ton zum Step hinzufügen statt Tonhöhe ändern
 let scoreSelection   = new Set(); // Keys: 'tIdx_sIdx'
 
 function scoreSelKey(tIdx, sIdx) { return `${tIdx}_${sIdx}`; }
@@ -11799,7 +11903,7 @@ function resizeScorePaper(retry=0) {
     const btn = document.getElementById('velPaintBtn');
     if (btn) {
       btn.classList.toggle('active', paintMode);
-      btn.textContent = '✎ Malen'; // an/aus zeigt die grüne Markierung
+      btn.textContent = '✎'; // an/aus zeigt die grüne Markierung
       btn.style.borderColor = paintMode ? '#69ff47' : '';
       btn.style.color       = paintMode ? '#69ff47' : '';
     }
@@ -11998,11 +12102,16 @@ scoreTracks.forEach(t => {
   });
 });
   // -----------------------
-  // Scroll-Positionen sichern
-  const scrollPositions = [];
-  container.querySelectorAll('.score-track-row').forEach((row, i) => {
-    scrollPositions[i] = row.scrollLeft;
-  });
+  // Scroll-Positionen sichern. Läuft ein zweiter Neuaufbau, bevor der vorige
+  // seine Lage wiederhergestellt hat, stehen die Zeilen noch auf 0 – dann die
+  // noch ausstehenden Werte übernehmen statt der 0.
+  const scrollPositions = window._scorePendingScroll || [];
+  if (!window._scorePendingScroll) {
+    container.querySelectorAll('.score-track-row').forEach((row, i) => {
+      scrollPositions[i] = row.scrollLeft;
+    });
+  }
+  window._scorePendingScroll = scrollPositions;
 
   container.innerHTML = '';
 
@@ -12365,6 +12474,7 @@ step.style.width = stepW + 'px';
       // Klick-Event für Editor
       step.addEventListener('click', (e) => {
         if (e.shiftKey) { return; }
+        if (scoreTouchInput) return; // Touch-Eingabe erledigt alles über pointerdown/up
         if (scoreKbInput) {
   scoreCursor = { tIdx, sIdx };
   scoreActive = null;
@@ -12380,21 +12490,13 @@ step.style.width = stepW + 'px';
         if (scoreActive) {
           setTimeout(() => scoreRenderEditor(scoreActive.tIdx, scoreActive.sIdx), 0);
         }*/
-                // Alten aktiven Step visuell abwählen, ohne Rebuild
+        // Step markieren/abwählen mit vollständigem Neuaufbau (wie das ✕ der
+        // Bearbeitungszeile). Das nachträgliche Einschieben der Zeile ohne
+        // Neuaufbau ließ das waagerechte Scrollen auf Android zittern.
         const prev = scoreActive;
         const wasOpen = prev && prev.tIdx === tIdx && prev.sIdx === sIdx;
         scoreActive = wasOpen ? null : {tIdx, sIdx};
-        if (prev && (prev.tIdx !== tIdx || prev.sIdx !== sIdx)) {
-          const prevEl = container.querySelector(
-            `.score-step[data-sidx="${prev.sIdx}"]` /* container ist hier die aktive timeline */
-          );
-          if (prevEl) prevEl.classList.remove('selected');
-        }
-        step.classList.toggle('selected', !wasOpen);
-        if (scoreActive) {
-          setTimeout(() => scoreRenderEditor(scoreActive.tIdx, scoreActive.sIdx), 0);
-  
-        }
+        scoreRender();
       });
 
       // Noteninhalt
@@ -12591,8 +12693,10 @@ totalX += stepW;
       endZone.style.cssText = 'flex-shrink:0;width:40px;height:100%;cursor:pointer';
       if (scoreKbInput) endZone.style.background = 'rgba(0,229,255,.02)';
     }
+    endZone.classList.add('score-end-zone'); // Ziel für Touch-Eingabe (Note anhängen)
     endZone.title = 'Cursor ans Ende setzen';
     endZone.addEventListener('click', () => {
+      if (scoreTouchInput) return;
       if (scoreKbInput) {
         scoreCursor = {tIdx, sIdx: track.data.length};
         scoreActive = null;
@@ -12669,12 +12773,21 @@ totalX += stepW;
   // Editor wiederherstellen
   if (scoreActive) scoreRenderEditor(scoreActive.tIdx, scoreActive.sIdx);
 
-  // Scroll-Positionen wiederherstellen
+  // Scroll-Positionen wiederherstellen. Erst Sync anhängen, dann über
+  // scoreSyncSetRow setzen: so gilt das Wiederherstellen nicht als Wischen und
+  // zieht bei „⇆ Sync“ die anderen Zeilen nicht an eine falsche Stelle.
+  // sofort setzen (noch vor dem ersten Zeichnen, sonst blitzt kurz Position 0 auf) …
+  container.querySelectorAll('.score-track-row').forEach((row, i) => {
+    if (scrollPositions[i]) row.scrollLeft = scrollPositions[i];
+  });
+  // … und nach dem Layout nochmals, falls Overlays die Breite noch geändert haben
   requestAnimationFrame(() => {
-    container.querySelectorAll('.score-track-row').forEach((row, i) => {
-      if (scrollPositions[i]) row.scrollLeft = scrollPositions[i];
-    });
+    if (window._scorePendingScroll !== scrollPositions) return; // ein neuerer Aufbau übernimmt
+    window._scorePendingScroll = null;
     scoreAttachSyncScroll(container);
+    container.querySelectorAll('.score-track-row').forEach((row, i) => {
+      if (scrollPositions[i]) scoreSyncSetRow(row, scrollPositions[i]);
+    });
   });
 
   // Nachbearbeitung
@@ -13813,10 +13926,7 @@ function scoreRenderEditor(tIdx, sIdx) {
   insertBtn.textContent = '+Step danach';
   insertBtn.style.cssText = 'padding:1px 4px;font-size:.55rem';
   insertBtn.onclick = () => {
-    scoreInsertStep(tIdx, sIdx+1);
-    scoreActive = {tIdx, sIdx: sIdx+1};
-    scoreRenderEditor(tIdx, sIdx+1);
-    scoreRender();
+    scoreInsertStep(tIdx, sIdx+1); // setzt scoreActive und baut EINMAL neu auf
   };
   container.appendChild(insertBtn);
 
@@ -13886,7 +13996,7 @@ function scoreApplyCompact(on) {
   const p = document.getElementById('scorePanel');
   if (p) p.classList.toggle('score-compact', !!on);
   const b = document.getElementById('scoreCompactBtn');
-  if (b) { b.classList.toggle('active', !!on); b.textContent = '⛶ Kompakt'; } // an/aus zeigt .active
+  if (b) { b.classList.toggle('active', !!on); b.textContent = '▤'; } // an/aus zeigt .active
 }
 window.scoreToggleCompact = function() {
   const p = document.getElementById('scorePanel');
@@ -13897,28 +14007,35 @@ window.scoreToggleCompact = function() {
 try { scoreApplyCompact(localStorage.getItem(SCORE_COMPACT_KEY) === '1'); } catch(e) {}
 
 
-window.scoreToggleKbInput = function() {
-  scoreKbInput = !scoreKbInput;
-  const btn = document.getElementById('scoreKbInputBtn');
-  if (btn) {
-    btn.classList.toggle('active', scoreKbInput);
-    btn.textContent = '🎹 Eingabe'; // an/aus zeigt .active
-  }
+// Eingabeart: 'std' (Step antippen + Editor), 'kb' (Klaviatur), 'touch' (direkt
+// aufs Notensystem tippen). Touch nutzt denselben Cursor wie die Klaviatur.
+window.scoreSetInputMode = function(mode) {
+  const wasKb = scoreKbInput;
+  scoreTouchInput = mode === 'touch';
+  scoreKbInput    = mode === 'kb' || mode === 'touch';
+  const sel = document.getElementById('scoreInputModeSel');
+  if (sel) { sel.value = mode; sel.classList.toggle('active', mode !== 'std'); }
+  const tp = document.getElementById('scoreTouchPanel');
+  if (tp) tp.style.display = scoreTouchInput ? '' : 'none';
+  document.getElementById('scoreTracksContainer')?.classList.toggle('score-touch-mode', scoreTouchInput);
   if (scoreKbInput) {
-    // Cursor ans Ende des ersten Tracks setzen
-    const t = scoreTracks[0];
-    scoreCursor = t ? {tIdx:0, sIdx: t.data.length} : null;
+    if (!wasKb || !scoreCursor) {
+      const t = scoreTracks[0];
+      scoreCursor = t ? {tIdx:0, sIdx: t.data.length} : null; // Cursor ans Ende des ersten Tracks
+    }
     scoreActive = null;
-    scoreRender();
   } else {
     scoreCursor = null;
-    scoreRender();
   }
+  scoreRender();
   // Piano-Info sofort updaten
   setTimeout(() => {
     if (typeof updateScorePianoInfo === 'function') updateScorePianoInfo();
     if (typeof scorePianoHighlightNext === 'function') scorePianoHighlightNext();
   }, 0);
+};
+window.scoreToggleKbInput = function() {
+  scoreSetInputMode(scoreKbInput && !scoreTouchInput ? 'std' : 'kb');
 };
 
 // Wird von buildKb() aufgerufen — hooked in bestehende Keyboard-Events
@@ -13934,6 +14051,7 @@ function parseKbNote(noteName) {
 
 function scoreKbNoteInput(noteName) {
   if (!scoreKbInput) return false;
+  if (typeof scoreHistCommit === 'function') scoreHistCommit(); // jede Note = eigener Undo-Schritt
 
   // Cursor initialisieren falls nicht gesetzt
   if (!scoreCursor) {
@@ -13981,6 +14099,275 @@ function scoreKbNoteInput(noteName) {
   }, 50);
   return true;
 }
+
+// ── Diagnose (nur mit #debug in der Adresse) ─────────────────
+// Kleine Anzeige unten links: zählt Neuaufbauten, Fenster-Größenänderungen und
+// Scroll-Ereignisse je Bereich (inkl. Rücksprüngen). Zum Eingrenzen von
+// Scroll-Problemen am Handy: Problem auslösen, dann Screenshot schicken.
+(function scoreDebugInstall() {
+  if (!/debug/i.test(location.hash)) return;
+  const st = { render: 0, resize: 0, back: 0, scroll: {}, last: new WeakMap(), ev: [] };
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;right:4px;top:60px;z-index:999999;background:rgba(0,0,0,.85);color:#0f0;font:11px/1.3 monospace;padding:4px 6px;border-radius:6px;pointer-events:auto;max-width:60vw;white-space:pre';
+  box.title = 'Antippen = zurücksetzen';
+  box.onclick = () => { st.render = st.resize = st.back = 0; st.scroll = {}; st.ev = []; draw(); };
+  const draw = () => {
+    box.textContent = `Render ${st.render} · Resize ${st.resize} · Rücksprünge ${st.back}\n` +
+      Object.entries(st.scroll).map(([k, v]) => `${k}: ${v}`).join('\n') +
+      (st.ev.length ? '\n— ' + st.ev.slice(-4).join('\n— ') : '');
+  };
+  const add = () => { document.body.appendChild(box); draw(); };
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  new MutationObserver(() => { st.render++; draw(); })
+    .observe(document.getElementById('scoreTracksContainer') || document.body, { childList: true });
+  window.addEventListener('resize', () => { st.resize++; st.ev.push('resize ' + innerWidth + 'x' + innerHeight); draw(); });
+  document.addEventListener('scroll', e => {
+    const t = e.target === document ? document.scrollingElement : e.target;
+    if (!t) return;
+    const name = (t.id ? '#' + t.id : '.' + String(t.className || t.nodeName).split(' ')[0]).slice(0, 28);
+    st.scroll[name] = (st.scroll[name] || 0) + 1;
+    const prev = st.last.get(t);
+    if (prev && t.classList?.contains('score-track-row') && Math.abs(t.scrollLeft - prev.x) > 2 &&
+        Math.sign(t.scrollLeft - prev.x) !== prev.dir && prev.dir !== 0 && performance.now() - prev.t < 120) {
+      st.back++; st.ev.push(`Rücksprung ${name} ${Math.round(prev.x)}→${Math.round(t.scrollLeft)}`);
+    }
+    st.last.set(t, { x: t.scrollLeft, dir: prev ? Math.sign(t.scrollLeft - prev.x) : 0, t: performance.now() });
+    draw();
+  }, true);
+})();
+
+// ── Touch-Eingabe ─────────────────────────────────────────────
+// Kurz tippen  → Cursor vor diesen Step setzen (Endbereich: Cursor ans Ende)
+// Wischen      → normal scrollen
+// Lang drücken → Ton setzen: Tonhöhe rastet auf Linie/Zwischenraum ein, eine
+//                Lupe zeigt Ton + Lage; gesetzt wird erst beim Loslassen.
+//   • am Cursor (cyan) bzw. im Endbereich → neue Note einfügen/anhängen
+//   • auf einem anderen Step → Tonhöhe ändern (mit „+Akk“: Ton hinzufügen)
+// Notenwert/Punkt/Pause kommen aus der linken Leiste.
+window.scoreTouchSetAcc = function(acc) {
+  scoreTouchAcc = scoreTouchAcc === acc ? null : acc;
+  scoreTouchUpdatePanel();
+};
+window.scoreTouchToggleChord = function() {
+  scoreTouchChord = !scoreTouchChord;
+  scoreTouchUpdatePanel();
+};
+function scoreTouchUpdatePanel() {
+  document.querySelectorAll('#scoreTouchPanel [data-tacc]').forEach(b =>
+    b.classList.toggle('active', b.dataset.tacc === scoreTouchAcc));
+  document.getElementById('scoreTouchChordBtn')?.classList.toggle('active', scoreTouchChord);
+}
+const SCORE_TOUCH_HOLD_MS = 300; // so lange drücken, bis die Ton-Eingabe startet
+const SCORE_TOUCH_SLOP_PX = 8;   // mehr Bewegung vorher = Scrollen, kein Ton
+// Tonhöhe an Bildschirmposition clientY in einem Step (berücksichtigt Zoom und 8va/8vb)
+function scoreTouchPitchAt(track, el, clientY, ottava) {
+  const r = el.getBoundingClientRect();
+  const k = (el.offsetHeight || 180) / (r.height || 1);      // Bildschirm → Step-Koordinaten
+  const localY = (clientY - r.top) * k;
+  const refIdx = diatonicIndex(track.clef === 'bass' ? 'E2' : 'C4'); // y=50 (wie PITCH_MAP)
+  const range = track.clef === 'bass' ? PITCH_RANGE_B : PITCH_RANGE_T;
+  let idx = refIdx + Math.round(((170 - localY) - 50) / 5);
+  idx = Math.max(diatonicIndex(range[0]), Math.min(diatonicIndex(range[range.length - 1]), idx));
+  const y = 50 + (idx - refIdx) * 5;                         // geschriebene Lage
+  return {
+    name: fromDiatonicIndex(idx + 7 * (ottava || 0)),        // klingend (8va = +Oktave)
+    y, idx,
+    clientY: r.top + (170 - y) / k, k, rect: r
+  };
+}
+// Stammton + gewähltes Vorzeichen → Notenobjekt wie im übrigen Editor
+function scoreTouchMakeNote(track, name, acc) {
+  const key = track.key ?? 'C-Dur';
+  const affected = new Set((KEY_SIGS[key] || []).map(x => x.p[0]));
+  if (acc === 'n' && !affected.has(name[0])) acc = null;      // ♮ nur nötig, wenn Tonart alteriert
+  if (acc) return { p: name, a: acc };
+  const { inKey } = getKeyAwarePitchRange(key, track.clef ?? 'treble');
+  const hit = inKey.find(q => baseNoteName(q) === name);
+  return { p: hit || name, a: null };
+}
+function scoreTouchNoteLabel(n) {
+  const acc = n.a === '#' ? '♯' : n.a === 'b' ? '♭' : n.a === 'n' ? '♮' : (n.p[1] === '#' ? '♯' : n.p[1] === 'b' ? '♭' : '');
+  return n.p[0] + acc + n.p[n.p.length - 1];
+}
+// Lupe: kleiner Ausschnitt des Notensystems mit Kopf + Hilfslinien
+function scoreTouchLupeSvg(y, accSym) {
+  const S = 1.6, W = 120, H = 96, cy = H / 2;
+  const sy = ly => cy - (ly - y) * S;
+  let out = '';
+  for (let ly = 60; ly <= 100; ly += 10) {
+    const v = sy(ly); if (v > -2 && v < H + 2) out += `<line x1="6" x2="${W - 6}" y1="${v}" y2="${v}" stroke="#000" stroke-width="1.2"/>`;
+  }
+  getLedgerLines(y, 'treble').forEach(ly => {
+    const v = sy(ly); if (v > -2 && v < H + 2) out += `<line x1="${W / 2 - 17}" x2="${W / 2 + 17}" y1="${v}" y2="${v}" stroke="#000" stroke-width="1.4"/>`;
+  });
+  out += `<ellipse cx="${W / 2}" cy="${cy}" rx="10" ry="7" fill="#00a6c0" transform="rotate(-20 ${W / 2} ${cy})"/>`;
+  if (accSym) out += `<text x="${W / 2 - 26}" y="${cy + 7}" font-size="22" text-anchor="middle" fill="#00a6c0">${accSym}</text>`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+(function scoreTouchInstall() {
+  let drag = null;     // aktive Ton-Eingabe (nach langem Drücken)
+  let pending = null;  // Finger liegt, Entscheidung Tippen/Scrollen/Halten steht noch aus
+  const vis = { guide: null, ghost: null, lupe: null };
+  function clearVis() { Object.keys(vis).forEach(k => { vis[k]?.remove(); vis[k] = null; }); }
+  function show(d, clientX) {
+    const track = scoreTracks[d.tIdx];
+    const pt = scoreTouchPitchAt(track, d.el, d.lastY, d.ottava);
+    d.pt = pt;
+    const note = scoreTouchMakeNote(track, pt.name, scoreTouchAcc);
+    const s = 1 / pt.k, r = pt.rect;
+    if (!vis.guide) { vis.guide = document.createElement('div'); vis.guide.className = 'score-touch-guide'; document.body.appendChild(vis.guide); }
+    if (!vis.ghost) { vis.ghost = document.createElement('div'); vis.ghost.className = 'score-touch-ghost'; document.body.appendChild(vis.ghost); }
+    if (!vis.lupe)  { vis.lupe  = document.createElement('div'); vis.lupe.className  = 'score-touch-lupe';  document.body.appendChild(vis.lupe); }
+    vis.guide.style.cssText = `left:${r.left - 12}px;width:${r.width + 24}px;top:${pt.clientY - 1}px`;
+    const hw = 14 * s, hh = 10 * s;
+    vis.ghost.style.cssText = `left:${r.left + r.width / 2 - hw / 2}px;top:${pt.clientY - hh / 2}px;width:${hw}px;height:${hh}px`;
+    const accSym = note.a === '#' ? '♯' : note.a === 'b' ? '♭' : note.a === 'n' ? '♮' : '';
+    const hint = scoreTool.rest ? 'Pause' : d.mode === 'insert' ? 'neue Note' : scoreTouchChord ? '+ Akkordton' : 'Tonhöhe ändern';
+    vis.lupe.innerHTML = `<div class="stl-name">${scoreTool.rest ? '𝄽' : scoreTouchNoteLabel(note)}</div>${scoreTouchLupeSvg(pt.y, accSym)}<div class="stl-hint">${hint}${d.ottava ? (d.ottava > 0 ? ' · 8va' : ' · 8vb') : ''}</div>`;
+    const lx = Math.max(4, Math.min(window.innerWidth - 124, clientX - 60));
+    let ly = d.lastY - 190;               // über dem Finger
+    if (ly < 4) ly = d.lastY + 50;        // oben kein Platz → unter dem Finger
+    vis.lupe.style.left = lx + 'px'; vis.lupe.style.top = ly + 'px';
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!scoreTouchInput || (e.button !== undefined && e.button > 0)) return;
+    const tgt = e.target;
+    if (!tgt.closest || tgt.closest('.score-step-selbox, .score-editor-inline, button, select, input')) return;
+    const tl = tgt.closest('#scoreTracksContainer .score-timeline');
+    if (!tl) return;
+    const units = [...document.querySelectorAll('#scoreTracksContainer .score-track-unit')];
+    const tIdx = units.indexOf(tl.closest('.score-track-unit'));
+    const track = scoreTracks[tIdx];
+    if (!track) return;
+    // Ziel nach X-Position bestimmen (robust gegen darüberliegende Stimmen-Overlays)
+    const cands = [...tl.children].filter(c => c.classList.contains('score-step') || c.classList.contains('score-end-zone'));
+    let el = cands.find(c => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
+    if (!el) {
+      const last = cands[cands.length - 1];
+      if (last && e.clientX >= last.getBoundingClientRect().right) el = last; else return;
+    }
+    const isEnd = el.classList.contains('score-end-zone');
+    const sIdx = isEnd ? track.data.length : Number(el.dataset.sidx);
+    const p = { tIdx, sIdx, el, isEnd, tl, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
+                lastX: e.clientX, lastY: e.clientY, timer: null };
+    p.timer = setTimeout(() => activate(p), SCORE_TOUCH_HOLD_MS);
+    pending = p;
+    // KEIN preventDefault: kurzes Tippen und Wischen bleiben normale Gesten
+  });
+  // Langes Drücken erkannt → Ton-Eingabe starten
+  function activate(p) {
+    if (pending !== p) return;
+    pending = null;
+    const track = scoreTracks[p.tIdx];
+    if (!track) return;
+    const atCursor = scoreCursor && scoreCursor.tIdx === p.tIdx && scoreCursor.sIdx === p.sIdx;
+    const mode = (p.isEnd || atCursor) ? 'insert' : 'edit';
+    const step = p.isEnd ? null : track.data[p.sIdx];
+    if (mode === 'edit' && step && step.subdivision > 1) return; // N-tolen: im Editor bearbeiten
+    drag = { tIdx: p.tIdx, sIdx: p.sIdx, el: p.el, mode, isEnd: p.isEnd, pointerId: p.pointerId,
+             lastY: p.lastY, ottava: mode === 'edit' ? (step?.ottava || 0) : 0 };
+    drag.startIdx = scoreTouchPitchAt(track, p.el, p.lastY, drag.ottava).idx;
+    try { p.tl.setPointerCapture(p.pointerId); } catch (_) {}
+    try { navigator.vibrate?.(15); } catch (_) {}            // kurzes Rütteln als Signal
+    show(drag, p.lastX);
+  }
+  function cancelPending() { if (pending) { clearTimeout(pending.timer); pending = null; } }
+  // Während der Ton-Eingabe darf der Browser nicht scrollen
+  document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+  // Langes Drücken soll kein Kontextmenü öffnen
+  document.addEventListener('contextmenu', e => {
+    if (scoreTouchInput && e.target.closest?.('#scoreTracksContainer .score-timeline')) e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (pending && e.pointerId === pending.pointerId) {
+      pending.lastX = e.clientX; pending.lastY = e.clientY;
+      if (Math.hypot(e.clientX - pending.x0, e.clientY - pending.y0) > SCORE_TOUCH_SLOP_PX) cancelPending(); // = Scrollen
+      return;
+    }
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    e.preventDefault();
+    drag.lastY = e.clientY;
+    show(drag, e.clientX);
+  }, { passive: false });
+  function finish(e, commit) {
+    if (pending && e.pointerId === pending.pointerId) {
+      // kurzes Tippen ohne Bewegung → Cursor setzen
+      const p = pending; cancelPending();
+      if (commit) { scoreCursor = { tIdx: p.tIdx, sIdx: p.sIdx }; scoreActive = null; scoreRender(); }
+      return;
+    }
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const d = drag; drag = null;
+    clearVis();
+    if (!commit || !d.pt) return;
+    if (typeof scoreHistCommit === 'function') scoreHistCommit(); // jede Touch-Note = eigener Undo-Schritt
+    const track = scoreTracks[d.tIdx];
+    if (!track) return;
+    const note = scoreTouchMakeNote(track, d.pt.name, scoreTouchAcc);
+    if (d.mode === 'insert') {
+      const newStep = {
+        notes: [note], len: scoreTool.len, rest: !!scoreTool.rest, dot: !!scoreTool.dot,
+        gate: typeof window._gateLastValue === 'function' ? window._gateLastValue() : 1.0
+      };
+      track.data.splice(d.sIdx, 0, newStep);
+      scoreCursor = { tIdx: d.tIdx, sIdx: d.sIdx + 1 };
+    } else {
+      const step = track.data[d.sIdx];
+      if (!step) return;
+      if (scoreTool.rest) {
+        step.rest = true;
+      } else if (step.rest || !step.notes?.length) {
+        step.rest = false; step.notes = [note];
+      } else if (scoreTouchChord) {
+        if (!step.notes.some(n => baseNoteName(n.p) === d.pt.name)) step.notes.push(note);
+      } else {
+        // den Ton ersetzen, der beim Aufsetzen am nächsten am Finger lag
+        let best = 0, bestD = 1e9;
+        step.notes.forEach((n, i) => {
+          const dd = Math.abs(diatonicIndex(baseNoteName(n.p)) - 7 * (d.ottava || 0) - d.startIdx);
+          if (dd < bestD) { bestD = dd; best = i; }
+        });
+        step.notes[best] = note;
+      }
+    }
+    scoreTouchAcc = null; scoreTouchUpdatePanel();         // Vorzeichen gilt nur einmal
+    scoreActive = null;
+    // Scroll-Lage sichern: scoreRender baut alles neu, dabei kann die Ansicht springen
+    const cont = document.getElementById('scoreTracksContainer');
+    const vScrollers = [];
+    for (let el = cont; el; el = el.parentElement) {
+      if (el.scrollTop > 0) vScrollers.push([el, el.scrollTop]);
+    }
+    const winY = window.scrollY;
+    const rowX = [...cont.querySelectorAll('.score-track-row')].map(r => r.scrollLeft);
+    scoreRender();
+    // Kontrollton
+    if (!scoreTool.rest && typeof playMidi === 'function') {
+      const midi = noteToMidi(note.p, note.a);
+      try { playMidi(midi, 90, null, 'screen'); setTimeout(() => stopMidi(midi), 350); } catch (_) {}
+    }
+    // Nach dem Rendern (scoreRender stellt selbst per requestAnimationFrame wieder her):
+    // Lage exakt zurücksetzen, dann nur so weit nachschieben, dass die Eingabestelle sichtbar ist
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      vScrollers.forEach(([el, y]) => { el.scrollTop = y; });
+      if (window.scrollY !== winY) window.scrollTo(window.scrollX, winY);
+      const rows = [...cont.querySelectorAll('.score-track-row')];
+      rows.forEach((r, i) => { if (rowX[i] != null && Math.abs(r.scrollLeft - rowX[i]) > 0.5) scoreSyncSetRow(r, rowX[i]); });
+      if (d.mode !== 'insert') return;
+      const row = rows[d.tIdx];
+      const unit = cont.querySelectorAll('.score-track-unit')[d.tIdx];
+      const tgt = unit?.querySelector(`.score-timeline > .score-step[data-sidx="${scoreCursor.sIdx}"]`) || unit?.querySelector('.score-end-zone');
+      if (!row || !tgt) return;
+      const rr = row.getBoundingClientRect(), tr = tgt.getBoundingClientRect();
+      const margin = 80;
+      if (tr.right > rr.right - margin) row.scrollLeft += tr.right - (rr.right - margin);
+      else if (tr.left < rr.left + 140) row.scrollLeft -= (rr.left + 140) - tr.left; // links: Platz für Schlüssel/Tonart
+      // (bewusst normales scrollLeft: mit „⇆ Sync“ sollen die anderen Zeilen hier mitgehen)
+    }));
+  }
+  document.addEventListener('pointerup', e => finish(e, true));
+  document.addEventListener('pointercancel', e => finish(e, false)); // z. B. Browser übernimmt waagerechtes Scrollen
+})();
 
 // ── Playback ─────────────────────────────────────────────────
 // ── Score Playback ─────────────────────────────────────────────
@@ -15601,9 +15988,11 @@ async function openPdf(file) {
     setStatus('loading', 'PDF lädt…');
     await loadPdfJs();
     const ab = await file.arrayBuffer();
+    window._pdfBytes = ab.slice(0);            // Original für den PDF-Export (pdf.js übernimmt ab)
     pdfDoc = await pdfjsLib.getDocument({ data: ab }).promise;
     pdfPage = 1;
     pdfName = file.name.replace(/\.pdf$/i, '');
+    pdfAnnLoad();                              // gespeicherte Noten-Ergänzungen zu diesem PDF
     document.getElementById('pdfInfo').textContent = pdfName + ' · ' + pdfDoc.numPages + ' Seiten';
     document.getElementById('pdfDropHint').style.display = 'none';
     document.getElementById('pdfFullBtn').disabled = false;
@@ -15625,13 +16014,19 @@ async function renderPdfPage() {
   const viewport0 = page.getViewport({ scale: 1 });
   pdfFitScale = Math.min(wrapW / viewport0.width, (wrap.clientHeight - 24) / viewport0.height);
 
+  // in Geräte-Pixeln rendern (scharf auf dem Handy), angezeigt in CSS-Pixeln
+  const dpr = window.devicePixelRatio || 1;
   const scale = pdfZoom;
-  const viewport = page.getViewport({ scale });
+  const viewport = page.getViewport({ scale: scale * dpr });
   const canvas = document.getElementById('pdfCanvas');
   const ctx = canvas.getContext('2d');
-  canvas.width  = viewport.width;
-  canvas.height = viewport.height;
+  canvas.width  = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  canvas.style.width  = (viewport.width / dpr) + 'px';
+  canvas.style.height = (viewport.height / dpr) + 'px';
   await page.render({ canvasContext: ctx, viewport }).promise;
+  pdfAnnVP = viewport0;                        // Seitengröße in PDF-Punkten (für die Notenebene)
+  pdfAnnUpdateBar(); pdfAnnDraw();
 
   document.getElementById('pdfPageDisplay').textContent = pdfPage + ' / ' + pdfDoc.numPages;
   document.getElementById('pdfPrevBtn').disabled = pdfPage <= 1;
@@ -15665,7 +16060,10 @@ pdfPanelEl.addEventListener('dragleave', () => pdfPanelEl.style.borderColor = ''
 pdfPanelEl.addEventListener('drop', e => { e.preventDefault(); pdfPanelEl.style.borderColor = ''; if(e.dataTransfer.files[0]) openPdf(e.dataTransfer.files[0]); });
 
 // Overlay controls
-document.getElementById('pdfCloseBtn').addEventListener('click', () => document.getElementById('pdfOverlay').classList.remove('visible'));
+document.getElementById('pdfCloseBtn').addEventListener('click', () => {
+  document.getElementById('pdfOverlay').classList.remove('visible');
+  if (pdfAnnEdit) pdfAnnCmd('toggle');
+});
 document.getElementById('pdfPrevBtn').addEventListener('click', () => { if(pdfPage>1){pdfPage--;renderPdfPage();} });
 document.getElementById('pdfNextBtn').addEventListener('click', () => { if(pdfPage<pdfDoc.numPages){pdfPage++;renderPdfPage();} });
 document.getElementById('pdfZoomIn').addEventListener('click',  () => { pdfZoom = Math.min(3, pdfZoom + 0.15); renderPdfPage(); });
@@ -15688,6 +16086,500 @@ document.addEventListener('keydown', e => {
     overlay.classList.remove('visible');
   }
 });
+
+// ══════════════════════════════════════════════════════════════
+//  PDF-NOTENEBENE: Noten/Pausen in ein PDF ergänzen (ohne Abspielen)
+// ══════════════════════════════════════════════════════════════
+// Ablauf: „✎ Noten“ → Bereich aufziehen (Ergänzen = durchsichtig auf den
+// vorhandenen Linien, Ersetzen = weiß abdecken + eigene Linien). Die 5
+// Notenlinien im Bereich werden erkannt (sonst oberste/unterste Linie antippen).
+// Dann: lang drücken (0,3 s) = Note/Pause/Taktstrich setzen, Lupe zeigt die
+// Stelle, Tonhöhe rastet auf Linie/Zwischenraum ein, gesetzt wird beim Loslassen.
+// Kurz tippen/wischen = normal scrollen. Gespeichert wird pro PDF (Name +
+// Seitenzahl) im Browser; Export als neues PDF (pdf-lib) oder Drucken.
+//
+// Daten (Einheiten = PDF-Punkte der Seite, Ursprung oben links):
+//   pages[seite] = [{ x,y,w,h, mode:'add'|'replace', staff:{top,space,lw}, items:[…] }]
+//   item: {t:'n', len, dot, acc, x, pos} | {t:'r', len, dot, x, pos} | {t:'b', x}
+//   pos: 0 = unterste Linie, 8 = oberste Linie (Halbschritte), x relativ zum Bereich
+let pdfAnn = { pages: {} };
+let pdfAnnEdit = false, pdfAnnTool = 'note', pdfAnnNewMode = 'add';
+let pdfAnnLen = '4n', pdfAnnDot = false, pdfAnnRest = false, pdfAnnAcc = null;
+let pdfAnnUndo = [], pdfAnnRedo = [], pdfAnnCalib = null, pdfAnnVP = null;
+const PDFANN_HOLD_MS = 300, PDFANN_SLOP = 8;
+const PDFANN_GLYPH = {
+  head: { '1n': '', '2n': '', other: '' },
+  flagUp:   { '8n': '', '16n': '', '32n': '', '64n': '' },
+  flagDown: { '8n': '', '16n': '', '32n': '', '64n': '' },
+  rest: { '1n': '', '2n': '', '4n': '', '8n': '', '16n': '', '32n': '', '64n': '' },
+  acc:  { '#': '', 'b': '', 'n': '' },
+  dot: ''
+};
+function pdfAnnKey() { return 'ensemble_pdfann_' + pdfName + '|' + (pdfDoc ? pdfDoc.numPages : 0); }
+function pdfAnnLoad() {
+  try { pdfAnn = JSON.parse(localStorage.getItem(pdfAnnKey())) || { pages: {} }; } catch (e) { pdfAnn = { pages: {} }; }
+  if (!pdfAnn.pages) pdfAnn.pages = {};
+  pdfAnnUndo = []; pdfAnnRedo = []; pdfAnnUpdateBar();
+}
+function pdfAnnSave() { try { localStorage.setItem(pdfAnnKey(), JSON.stringify(pdfAnn)); } catch (e) { console.warn('PDF-Notenebene nicht gespeichert', e); } }
+function pdfAnnSnapshot() { pdfAnnUndo.push(JSON.stringify(pdfAnn)); if (pdfAnnUndo.length > 100) pdfAnnUndo.shift(); pdfAnnRedo = []; }
+function pdfAnnPatches(page = pdfPage) { return pdfAnn.pages[page] || (pdfAnn.pages[page] = []); }
+
+// ── Zeichnen (ctx in PDF-Punkten) ─────────────────────────────
+const pdfAnnY = (p, pos) => p.staff.top + (8 - pos) * p.staff.space / 2;
+function pdfAnnHeadW(len, sp) { return (len === '1n' ? 1.69 : 1.18) * sp; }
+function pdfAnnDrawItem(ctx, p, it, color) {
+  const sp = p.staff.space, lw = Math.max(p.staff.lw || sp * 0.12, 0.25);
+  const x = p.x + it.x;
+  ctx.fillStyle = color;
+  ctx.font = `${4 * sp}px Bravura`;
+  ctx.textBaseline = 'alphabetic';
+  if (it.t === 'b') { ctx.fillRect(x - lw * 0.8, p.staff.top, lw * 1.6, 4 * sp); return; }
+  const y = pdfAnnY(p, it.pos);
+  if (it.t === 'r') {
+    const g = PDFANN_GLYPH.rest[it.len] || PDFANN_GLYPH.rest['4n'];
+    ctx.fillText(g, x, y);
+    if (it.dot) ctx.fillText(PDFANN_GLYPH.dot, x + ctx.measureText(g).width + 0.35 * sp, y - sp / 2);
+    return;
+  }
+  const hw = pdfAnnHeadW(it.len, sp);
+  // Hilfslinien
+  for (let lp = -2; lp >= it.pos; lp -= 2) ctx.fillRect(x - 0.4 * sp, pdfAnnY(p, lp) - lw * 0.7, hw + 0.8 * sp, lw * 1.4);
+  for (let lp = 10; lp <= it.pos; lp += 2) ctx.fillRect(x - 0.4 * sp, pdfAnnY(p, lp) - lw * 0.7, hw + 0.8 * sp, lw * 1.4);
+  ctx.fillText(PDFANN_GLYPH.head[it.len] || PDFANN_GLYPH.head.other, x, y);
+  if (it.acc && PDFANN_GLYPH.acc[it.acc]) {
+    const ag = PDFANN_GLYPH.acc[it.acc];
+    ctx.fillText(ag, x - ctx.measureText(ag).width - 0.25 * sp, y);
+  }
+  if (it.len !== '1n') {
+    const up = it.pos < 4, st = 0.12 * sp;
+    const len = (it.len === '32n' ? 4.0 : it.len === '64n' ? 4.6 : 3.5) * sp;
+    if (up) {
+      const sx = x + hw - st;
+      ctx.fillRect(sx, y - len, st, len - 0.17 * sp);
+      if (PDFANN_GLYPH.flagUp[it.len]) ctx.fillText(PDFANN_GLYPH.flagUp[it.len], sx, y - len);
+    } else {
+      ctx.fillRect(x, y + 0.17 * sp, st, len - 0.17 * sp);
+      if (PDFANN_GLYPH.flagDown[it.len]) ctx.fillText(PDFANN_GLYPH.flagDown[it.len], x, y + len);
+    }
+  }
+  if (it.dot) ctx.fillText(PDFANN_GLYPH.dot, x + hw + 0.35 * sp, (it.pos % 2 === 0) ? y - sp / 2 : y);
+}
+function pdfAnnDrawPatch(ctx, p, opts = {}) {
+  const sp = p.staff.space, lw = Math.max(p.staff.lw || sp * 0.12, 0.25);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(p.x, p.y, p.w, p.h); ctx.clip();
+  if (p.mode === 'replace') {
+    ctx.fillStyle = '#fff'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = '#000';
+    for (let i = 0; i < 5; i++) ctx.fillRect(p.x, p.staff.top + i * sp - lw / 2, p.w, lw);
+  }
+  p.items.forEach(it => pdfAnnDrawItem(ctx, p, it, '#000'));
+  if (opts.preview) pdfAnnDrawItem(ctx, p, opts.preview, '#00a6c0');
+  ctx.restore();
+  if (opts.frame) {
+    ctx.save();
+    ctx.strokeStyle = opts.frame; ctx.lineWidth = 1 / (opts.scale || 1);
+    ctx.setLineDash([4 / (opts.scale || 1), 3 / (opts.scale || 1)]);
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.restore();
+  }
+}
+// Bildschirm-Ebene über der Seite neu zeichnen
+function pdfAnnDraw(preview = null, rectDraft = null) {
+  const c = document.getElementById('pdfAnnCanvas'), pc = document.getElementById('pdfCanvas');
+  if (!c || !pc || !pdfAnnVP) return;
+  if (c.width !== pc.width || c.height !== pc.height) { c.width = pc.width; c.height = pc.height; }
+  c.style.width = pc.style.width; c.style.height = pc.style.height;
+  const s = pc.width / pdfAnnVP.width;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  pdfAnnPatches().forEach(p => pdfAnnDrawPatch(ctx, p, {
+    preview: preview && preview.patch === p ? preview.item : null,
+    frame: pdfAnnEdit ? (p.mode === 'replace' ? 'rgba(255,120,0,.8)' : 'rgba(0,166,192,.8)') : null, scale: s
+  }));
+  if (rectDraft) {
+    ctx.save(); ctx.strokeStyle = '#00a6c0'; ctx.lineWidth = 2 / s; ctx.setLineDash([6 / s, 4 / s]);
+    ctx.strokeRect(rectDraft.x, rectDraft.y, rectDraft.w, rectDraft.h); ctx.restore();
+  }
+  if (pdfAnnCalib && pdfAnnCalib.topY != null) {
+    ctx.fillStyle = 'rgba(0,166,192,.8)';
+    ctx.fillRect(pdfAnnCalib.patch.x, pdfAnnCalib.topY - 1 / s, pdfAnnCalib.patch.w, 2 / s);
+  }
+}
+
+// ── Notenlinien im Bereich erkennen ───────────────────────────
+// Zeilen mit vielen dunklen Pixeln = Linien; 5 gleichmäßig verteilte suchen.
+function pdfAnnDetectStaff(r) {
+  const pc = document.getElementById('pdfCanvas');
+  const s = pc.width / pdfAnnVP.width;
+  const x0 = Math.max(0, Math.round(r.x * s)), y0 = Math.max(0, Math.round(r.y * s));
+  const w = Math.min(pc.width - x0, Math.round(r.w * s)), h = Math.min(pc.height - y0, Math.round(r.h * s));
+  if (w < 10 || h < 10) return null;
+  const d = pc.getContext('2d').getImageData(x0, y0, w, h).data;
+  const ratio = new Float32Array(h);
+  for (let yy = 0; yy < h; yy++) {
+    let dark = 0;
+    for (let xx = 0; xx < w; xx++) {
+      const i = (yy * w + xx) * 4;
+      if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 150) dark++;
+    }
+    ratio[yy] = dark / w;
+  }
+  // Schräge oder dicke Scan-Linien verteilen sich auf mehrere Pixelzeilen:
+  // Anteil über ein kleines Fenster aufsummieren und Spitzen suchen.
+  const win = Math.max(2, Math.round(1.6 * s));             // ≈ 1,6 pt
+  const sum = new Float32Array(h);
+  for (let yy = 0; yy < h; yy++) {
+    let a = 0;
+    for (let k = 0; k < win && yy + k < h; k++) a += ratio[yy + k];
+    sum[yy] = a;
+  }
+  const lines = [];
+  for (let yy = 0; yy < h; yy++) {
+    if (sum[yy] < 0.5) continue;
+    let isMax = true;
+    for (let k = Math.max(0, yy - win); k <= Math.min(h - 1, yy + win); k++) if (sum[k] > sum[yy] || (sum[k] === sum[yy] && k < yy)) { isMax = false; break; }
+    if (!isMax) continue;
+    // Schwerpunkt der dunklen Zeilen im Fenster = Linienmitte
+    let m = 0, wsum = 0, t = 0;
+    for (let k = yy; k < Math.min(h, yy + win); k++) { m += k * ratio[k]; wsum += ratio[k]; if (ratio[k] > 0.2) t++; }
+    lines.push({ c: wsum ? m / wsum : yy, t: Math.max(1, t) });
+  }
+  if (lines.length < 5) return null;
+  let best = null;
+  for (let i = 0; i + 4 < lines.length; i++) {
+    const g = lines.slice(i, i + 5), gaps = [];
+    for (let k = 1; k < 5; k++) gaps.push(g[k].c - g[k - 1].c);
+    const mn = Math.min(...gaps), mx = Math.max(...gaps);
+    if (mn < 3 || mx / mn > 1.3) continue;
+    const mid = (g[0].c + g[4].c) / 2, score = Math.abs(mid - h / 2);
+    if (!best || score < best.score) best = { g, score };
+  }
+  if (!best) return null;
+  const g = best.g;
+  return {
+    top: (y0 + g[0].c + 0.5) / s,
+    space: (g[4].c - g[0].c) / 4 / s,
+    lw: Math.max(1, g.reduce((a, l) => a + l.t, 0) / 5) / s
+  };
+}
+
+// ── Leiste / Zustand ──────────────────────────────────────────
+function pdfAnnHint(t) { const el = document.getElementById('pdfAnnHint'); if (el) el.textContent = t; }
+function pdfAnnUpdateBar() {
+  const bar = document.getElementById('pdfAnnBar');
+  if (!bar) return;
+  bar.style.display = pdfAnnEdit ? 'flex' : 'none';
+  document.getElementById('pdfAnnToggle')?.classList.toggle('active', pdfAnnEdit);
+  bar.querySelectorAll('[data-len]').forEach(b => b.classList.toggle('active', b.dataset.len === pdfAnnLen));
+  bar.querySelectorAll('[data-acc]').forEach(b => b.classList.toggle('active', b.dataset.acc === pdfAnnAcc));
+  bar.querySelector('[data-k="dot"]')?.classList.toggle('active', pdfAnnDot);
+  bar.querySelector('[data-k="rest"]')?.classList.toggle('active', pdfAnnRest);
+  bar.querySelector('[data-k="bar"]')?.classList.toggle('active', pdfAnnTool === 'bar');
+  bar.querySelector('[data-k="erase"]')?.classList.toggle('active', pdfAnnTool === 'erase');
+  bar.querySelector('[data-k="move"]')?.classList.toggle('active', pdfAnnTool === 'move');
+  bar.querySelector('[data-k="lines"]')?.classList.toggle('active', pdfAnnTool === 'lines' || !!pdfAnnCalib);
+  bar.querySelector('[data-k="add"]')?.classList.toggle('active', pdfAnnTool === 'rect' && pdfAnnNewMode === 'add');
+  bar.querySelector('[data-k="replace"]')?.classList.toggle('active', pdfAnnTool === 'rect' && pdfAnnNewMode === 'replace');
+  const u = bar.querySelector('[data-k="undo"]'), r = bar.querySelector('[data-k="redo"]');
+  if (u) u.disabled = !pdfAnnUndo.length; if (r) r.disabled = !pdfAnnRedo.length;
+  document.getElementById('pdfPageBox')?.classList.toggle('pdfann-rect', pdfAnnEdit && (pdfAnnTool === 'rect' || pdfAnnTool === 'move'));
+  if (pdfAnnCalib) pdfAnnHint(pdfAnnCalib.topY == null ? 'Linien nicht erkannt: oberste Notenlinie antippen' : 'Jetzt unterste Notenlinie antippen');
+  else if (pdfAnnTool === 'move') pdfAnnHint('Note/Pause anfassen = nur sie verschieben (Tonhöhe rastet ein) · freie Stelle = ganzen Bereich verschieben');
+  else if (pdfAnnTool === 'lines') pdfAnnHint('Im Bereich die oberste Notenlinie antippen, danach die unterste');
+  else if (pdfAnnTool === 'rect') pdfAnnHint(pdfAnnNewMode === 'add' ? 'Bereich um ein Notensystem aufziehen (Ergänzen)' : 'Bereich aufziehen, der weiß abgedeckt wird (Ersetzen)');
+  else if (pdfAnnTool === 'erase') pdfAnnHint('Zeichen antippen = löschen · leere Stelle im Bereich = Bereich löschen');
+  else if (!pdfAnnPatches().length) pdfAnnHint('Zuerst „▭ Ergänzen“ oder „▭ Ersetzen“ und einen Bereich aufziehen');
+  else pdfAnnHint('Im Bereich lang drücken = ' + (pdfAnnTool === 'bar' ? 'Taktstrich' : pdfAnnRest ? 'Pause' : 'Note') + ' setzen');
+}
+window.pdfAnnCmd = function(k, v) {
+  if (k === 'toggle') { pdfAnnEdit = !pdfAnnEdit; pdfAnnTool = 'note'; pdfAnnCalib = null; if (pdfAnnEdit) pdfAnnEnsureFont(); }
+  else if (k === 'add' || k === 'replace') { pdfAnnTool = (pdfAnnTool === 'rect' && pdfAnnNewMode === k) ? 'note' : 'rect'; pdfAnnNewMode = k; }
+  else if (k === 'len') { pdfAnnLen = v; if (pdfAnnTool !== 'note') pdfAnnTool = 'note'; }
+  else if (k === 'dot') pdfAnnDot = !pdfAnnDot;
+  else if (k === 'rest') { pdfAnnRest = !pdfAnnRest; pdfAnnTool = 'note'; }
+  else if (k === 'acc') pdfAnnAcc = pdfAnnAcc === v ? null : v;
+  else if (k === 'bar' || k === 'erase' || k === 'move' || k === 'lines') { pdfAnnTool = pdfAnnTool === k ? 'note' : k; pdfAnnCalib = null; }
+  else if (k === 'undo' && pdfAnnUndo.length) { pdfAnnRedo.push(JSON.stringify(pdfAnn)); pdfAnn = JSON.parse(pdfAnnUndo.pop()); pdfAnnSave(); }
+  else if (k === 'redo' && pdfAnnRedo.length) { pdfAnnUndo.push(JSON.stringify(pdfAnn)); pdfAnn = JSON.parse(pdfAnnRedo.pop()); pdfAnnSave(); }
+  else if (k === 'export') { pdfAnnExport(); return; }
+  else if (k === 'clear') {
+    // alle Ergänzungen dieses PDFs (alle Seiten) entfernen – direkt danach mit ↶ rückgängig machbar
+    const n = Object.values(pdfAnn.pages).reduce((a, arr) => a + arr.length, 0);
+    if (!n) { pdfAnnHint('Keine Ergänzungen vorhanden – das PDF ist im Originalzustand'); return; }
+    if (!confirm(`Alle ${n} Bereich(e) auf allen Seiten löschen und das Original-PDF wiederherstellen?`)) return;
+    pdfAnnSnapshot();
+    pdfAnn = { pages: {} }; pdfAnnCalib = null;
+    pdfAnnSave();
+  }
+  pdfAnnUpdateBar(); pdfAnnDraw();
+};
+let _pdfAnnFontOk = false;
+function pdfAnnEnsureFont() {
+  if (_pdfAnnFontOk || !document.fonts?.load) return Promise.resolve();
+  return document.fonts.load('40px Bravura', '').then(() => { _pdfAnnFontOk = true; pdfAnnDraw(); }).catch(() => {});
+}
+
+// ── Bedienung auf der Seite ───────────────────────────────────
+(function pdfAnnInstall() {
+  const box = () => document.getElementById('pdfPageBox');
+  let pending = null, drag = null, rect = null, move = null;
+  let lupe = null;
+  const toPdf = (cx, cy) => {
+    const r = document.getElementById('pdfCanvas').getBoundingClientRect();
+    return { x: (cx - r.left) / r.width * pdfAnnVP.width, y: (cy - r.top) / r.height * pdfAnnVP.height };
+  };
+  const patchAt = pt => [...pdfAnnPatches()].reverse().find(p => pt.x >= p.x && pt.x <= p.x + p.w && pt.y >= p.y - p.staff.space && pt.y <= p.y + p.h + p.staff.space);
+  function itemFor(p, pt) {
+    const sp = p.staff.space;
+    if (pdfAnnTool === 'bar') return { t: 'b', x: pt.x - p.x };
+    const bottom = p.staff.top + 4 * sp;
+    let pos = Math.round((bottom - pt.y) / (sp / 2));
+    pos = Math.max(-10, Math.min(18, pos));
+    if (pdfAnnRest) return { t: 'r', len: pdfAnnLen, dot: pdfAnnDot, x: pt.x - p.x - 0.5 * sp, pos };
+    return { t: 'n', len: pdfAnnLen, dot: pdfAnnDot, acc: pdfAnnAcc, x: pt.x - p.x - pdfAnnHeadW(pdfAnnLen, sp) / 2, pos };
+  }
+  function showLupe(cx, cy) {
+    const pc = document.getElementById('pdfCanvas'), ac = document.getElementById('pdfAnnCanvas');
+    if (!lupe) {
+      lupe = document.createElement('canvas');
+      lupe.className = 'pdfann-lupe';
+      document.body.appendChild(lupe);
+    }
+    const W = 170, H = 120, Z = 2.4, dpr = window.devicePixelRatio || 1;
+    lupe.width = W * dpr; lupe.height = H * dpr;
+    lupe.style.width = W + 'px'; lupe.style.height = H + 'px';
+    const r = pc.getBoundingClientRect(), k = pc.width / r.width;
+    const sw = W / Z * k, sh = H / Z * k;
+    const sx = (cx - r.left) * k - sw / 2, sy = (cy - r.top) * k - sh / 2;
+    const ctx = lupe.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lupe.width, lupe.height);
+    ctx.drawImage(pc, sx, sy, sw, sh, 0, 0, lupe.width, lupe.height);
+    ctx.drawImage(ac, sx, sy, sw, sh, 0, 0, lupe.width, lupe.height);
+    ctx.strokeStyle = 'rgba(0,166,192,.5)'; ctx.lineWidth = dpr;
+    ctx.beginPath(); ctx.moveTo(lupe.width / 2, 0); ctx.lineTo(lupe.width / 2, lupe.height); ctx.stroke();
+    let ly = cy - H - 60; if (ly < 4) ly = cy + 50;
+    lupe.style.left = Math.max(4, Math.min(innerWidth - W - 4, cx - W / 2)) + 'px';
+    lupe.style.top = ly + 'px';
+  }
+  function hideLupe() { lupe?.remove(); lupe = null; }
+  document.addEventListener('pointerdown', e => {
+    if (!pdfAnnEdit || !pdfAnnVP) return;
+    const b = box(); if (!b || !b.contains(e.target)) return;
+    const pt = toPdf(e.clientX, e.clientY);
+    if (pdfAnnCalib) { pending = { id: e.pointerId, x0: e.clientX, y0: e.clientY, pt, calib: true }; return; }
+    if (pdfAnnTool === 'rect') {
+      e.preventDefault();
+      rect = { id: e.pointerId, a: pt, r: { x: pt.x, y: pt.y, w: 0, h: 0 } };
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    if (pdfAnnTool === 'move') {
+      const p = patchAt(pt);
+      if (!p) return;
+      e.preventDefault();
+      pdfAnnSnapshot();
+      const { best, bd } = nearestItem(p, pt);
+      const item = (best >= 0 && bd < 1.4 * p.staff.space) ? p.items[best] : null;
+      move = { id: e.pointerId, p, last: pt, item, startPos: item?.pos, startY: pt.y, cx: e.clientX };
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    if (pdfAnnTool === 'lines') { pending = { id: e.pointerId, x0: e.clientX, y0: e.clientY, pt, lines: true }; return; }
+    pending = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, pt };
+    if (pdfAnnTool !== 'erase') pending.timer = setTimeout(() => activate(pending), PDFANN_HOLD_MS);
+  });
+  function activate(p) {
+    if (!p || pending !== p) return;
+    pending = null;
+    const pt = toPdf(p.cx, p.cy), patch = patchAt(pt);
+    if (!patch) { pdfAnnHint('Hier ist kein Bereich – zuerst „▭ Ergänzen/Ersetzen“ aufziehen'); return; }
+    drag = { id: p.id, patch, cx: p.cx, cy: p.cy };
+    try { box().setPointerCapture(p.id); } catch (_) {}
+    try { navigator.vibrate?.(15); } catch (_) {}
+    update();
+  }
+  function update() {
+    const pt = toPdf(drag.cx, drag.cy);
+    const p = drag.patch;
+    pt.x = Math.max(p.x, Math.min(p.x + p.w, pt.x));
+    drag.item = itemFor(p, pt);
+    pdfAnnDraw({ patch: p, item: drag.item });
+    // Lupe auf die eingerastete Lage zentrieren
+    const pc = document.getElementById('pdfCanvas').getBoundingClientRect();
+    const yS = drag.item.t === 'b' ? drag.cy : pc.top + pdfAnnY(p, drag.item.pos) / pdfAnnVP.height * pc.height;
+    showLupe(drag.cx, yS);
+  }
+  document.addEventListener('pointermove', e => {
+    if (move && e.pointerId === move.id && move.item) {
+      // einzelnes Zeichen: waagerecht frei, Tonhöhe rastet auf Linie/Zwischenraum ein
+      e.preventDefault();
+      const pt = toPdf(e.clientX, e.clientY), it = move.item, p = move.p, sp = p.staff.space;
+      it.x += pt.x - move.last.x;
+      it.x = Math.max(-sp, Math.min(p.w, it.x));
+      move.last = pt;
+      if (it.t !== 'b') it.pos = Math.max(-10, Math.min(18, move.startPos + Math.round((move.startY - pt.y) / (sp / 2))));
+      pdfAnnDraw();
+      const pc = document.getElementById('pdfCanvas').getBoundingClientRect();
+      showLupe(e.clientX, it.t === 'b' ? e.clientY : pc.top + pdfAnnY(p, it.pos) / pdfAnnVP.height * pc.height);
+      return;
+    }
+    if (move && e.pointerId === move.id) {
+      e.preventDefault();
+      const pt = toPdf(e.clientX, e.clientY), dx = pt.x - move.last.x, dy = pt.y - move.last.y;
+      move.last = pt;
+      move.p.x += dx; move.p.y += dy; move.p.staff.top += dy;   // Noten liegen relativ → wandern mit
+      pdfAnnDraw(); return;
+    }
+    if (rect && e.pointerId === rect.id) {
+      const pt = toPdf(e.clientX, e.clientY);
+      rect.r = { x: Math.min(rect.a.x, pt.x), y: Math.min(rect.a.y, pt.y), w: Math.abs(pt.x - rect.a.x), h: Math.abs(pt.y - rect.a.y) };
+      pdfAnnDraw(null, rect.r); return;
+    }
+    if (pending && e.pointerId === pending.id) {
+      pending.cx = e.clientX; pending.cy = e.clientY;
+      if (Math.hypot(e.clientX - pending.x0, e.clientY - pending.y0) > PDFANN_SLOP) { clearTimeout(pending.timer); pending = null; }
+      return;
+    }
+    if (drag && e.pointerId === drag.id) { e.preventDefault(); drag.cx = e.clientX; drag.cy = e.clientY; update(); }
+  }, { passive: false });
+  document.addEventListener('touchmove', e => { if (drag || rect || move) e.preventDefault(); }, { passive: false });
+  function finish(e, ok) {
+    if (move && e.pointerId === move.id) { move = null; hideLupe(); pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw(); return; }
+    if (rect && e.pointerId === rect.id) {
+      const r = rect.r; rect = null;
+      if (ok && r.w > 20 && r.h > 10) newPatch(r); else pdfAnnDraw();
+      return;
+    }
+    if (pending && e.pointerId === pending.id) {
+      const p = pending; clearTimeout(p.timer); pending = null;
+      if (!ok) return;
+      if (p.calib) calibTap(p.pt);
+      else if (p.lines) {
+        // Linien eines vorhandenen Bereichs neu: erster Tipp = oberste Linie
+        const patch = patchAt(p.pt) || [...pdfAnnPatches()].reverse().find(q => p.pt.x >= q.x && p.pt.x <= q.x + q.w && p.pt.y >= q.y - 4 * q.staff.space && p.pt.y <= q.y + q.h + 4 * q.staff.space);
+        if (!patch) { pdfAnnHint('Dort ist kein Bereich'); return; }
+        pdfAnnSnapshot();
+        pdfAnnCalib = { patch, topY: p.pt.y };
+        pdfAnnTool = 'note'; pdfAnnUpdateBar(); pdfAnnDraw();
+      }
+      else if (pdfAnnTool === 'erase') erase(p.pt);
+      return;
+    }
+    if (drag && e.pointerId === drag.id) {
+      const d = drag; drag = null; hideLupe();
+      if (ok && d.item) {
+        pdfAnnSnapshot();
+        d.patch.items.push(d.item);
+        pdfAnnAcc = null;                   // Vorzeichen gilt nur einmal
+        pdfAnnSave(); pdfAnnUpdateBar();
+      }
+      pdfAnnDraw();
+    }
+  }
+  document.addEventListener('pointerup', e => finish(e, true));
+  document.addEventListener('pointercancel', e => finish(e, false));
+  function newPatch(r) {
+    const staff = pdfAnnDetectStaff(r);
+    pdfAnnSnapshot();
+    const p = { x: r.x, y: r.y, w: r.w, h: r.h, mode: pdfAnnNewMode, staff: staff || { top: r.y + r.h * 0.3, space: r.h * 0.1, lw: 0.6 }, items: [] };
+    pdfAnnPatches().push(p);
+    if (!staff) pdfAnnCalib = { patch: p, topY: null };
+    else if (p.mode === 'replace') {
+      // Ersetzen: Bereich senkrecht so erweitern, dass das ganze System abgedeckt ist
+      const top = Math.min(p.y, staff.top - 2 * staff.space), bot = Math.max(p.y + p.h, staff.top + 6 * staff.space);
+      p.y = top; p.h = bot - top;
+    }
+    pdfAnnTool = 'note';
+    pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw();
+  }
+  function calibTap(pt) {
+    const c = pdfAnnCalib;
+    if (c.topY == null) { c.topY = pt.y; pdfAnnUpdateBar(); pdfAnnDraw(); return; }
+    const top = Math.min(c.topY, pt.y), bot = Math.max(c.topY, pt.y);
+    if (bot - top < 4) { pdfAnnHint('Linien zu nah beieinander – nochmal die unterste antippen'); return; }
+    c.patch.staff = { top, space: (bot - top) / 4, lw: c.patch.staff?.lw && c.patch.staff.lw < (bot - top) / 8 ? c.patch.staff.lw : Math.max(0.4, (bot - top) / 40) };
+    if (c.patch.mode === 'replace') {
+      const sp = c.patch.staff.space;
+      const t2 = Math.min(c.patch.y, top - 2 * sp), b2 = Math.max(c.patch.y + c.patch.h, bot + 2 * sp);
+      c.patch.y = t2; c.patch.h = b2 - t2;
+    }
+    pdfAnnCalib = null;
+    pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw();
+  }
+  // nächstes Zeichen im Bereich zum Punkt (Index + Abstand)
+  function nearestItem(p, pt) {
+    const sp = p.staff.space;
+    let best = -1, bd = 1e9;
+    p.items.forEach((it, i) => {
+      const ix = p.x + it.x + (it.t === 'n' ? pdfAnnHeadW(it.len, sp) / 2 : it.t === 'r' ? 0.5 * sp : 0);
+      const iy = it.t === 'b' ? pt.y : pdfAnnY(p, it.pos);
+      const dd = Math.hypot(ix - pt.x, (iy - pt.y) * (it.t === 'b' ? 0 : 1));
+      if (dd < bd) { bd = dd; best = i; }
+    });
+    return { best, bd };
+  }
+  function erase(pt) {
+    const p = patchAt(pt);
+    if (!p) return;
+    const sp = p.staff.space;
+    const { best, bd } = nearestItem(p, pt);
+    pdfAnnSnapshot();
+    if (best >= 0 && bd < 1.6 * sp) p.items.splice(best, 1);
+    else if (confirm('Diesen Bereich ganz löschen?')) { const arr = pdfAnnPatches(); arr.splice(arr.indexOf(p), 1); }
+    else { pdfAnnUndo.pop(); return; }
+    pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw();
+  }
+})();
+
+// ── Export als PDF / Drucken ──────────────────────────────────
+function pdfAnnLoadLib() {
+  return new Promise((resolve, reject) => {
+    if (window.PDFLib) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+    s.onload = () => resolve(); s.onerror = () => reject(new Error('pdf-lib konnte nicht geladen werden (Internet?)'));
+    document.head.appendChild(s);
+  });
+}
+// Bereich als scharfes Bild (600 dpi) rendern
+function pdfAnnPatchPng(p) {
+  const S = 600 / 72;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(p.w * S)); c.height = Math.max(1, Math.ceil(p.h * S));
+  const ctx = c.getContext('2d');
+  ctx.setTransform(S, 0, 0, S, -p.x * S, -p.y * S);
+  pdfAnnDrawPatch(ctx, p);
+  return c.toDataURL('image/png');
+}
+async function pdfAnnExport() {
+  if (!pdfDoc || !window._pdfBytes) return;
+  try {
+    setStatus('loading', 'PDF wird erzeugt…');
+    await pdfAnnEnsureFont();
+    await pdfAnnLoadLib();
+    const out = await PDFLib.PDFDocument.load(window._pdfBytes.slice(0));
+    for (const [pn, patches] of Object.entries(pdfAnn.pages)) {
+      if (!patches.length) continue;
+      const page = out.getPage(Number(pn) - 1);
+      const vp = (await pdfDoc.getPage(Number(pn))).getViewport({ scale: 1 });
+      const [vx0, , , vy1] = vp.viewBox;
+      for (const p of patches) {
+        const png = await out.embedPng(pdfAnnPatchPng(p));
+        page.drawImage(png, { x: vx0 + p.x, y: vy1 - (p.y + p.h), width: p.w, height: p.h });
+      }
+    }
+    const bytes = await out.save();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    a.download = pdfName + '_ergaenzt.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    setStatus('ready', 'PDF gespeichert');
+  } catch (e) { setStatus('error', 'PDF-Export: ' + e.message); alert('PDF-Export fehlgeschlagen: ' + e.message); }
+}
 
 // ══════════════════════════════════════════════════════════════
 //  BEAT SEQUENCER
@@ -19531,7 +20423,7 @@ document.querySelectorAll('.tab-btn[data-target]').forEach(btn => {
         if (btn.dataset.target !== 'view-notes') {
       document.body.classList.remove('score-focus');
       const fsBtn = document.getElementById('scoreFullscreenBtn');
-      if (fsBtn) fsBtn.textContent = '⛶ Vollbild';
+      if (fsBtn) fsBtn.textContent = '⛶';
     } else {
       // Nicht mehr per Timeout rätseln – der ResizeObserver übernimmt das!
       requestAnimationFrame(() => {
@@ -19556,12 +20448,13 @@ if (scoreHeader && !document.getElementById('scoreFullscreenBtn')) {
   const fsBtn = document.createElement('button');
   fsBtn.id = 'scoreFullscreenBtn';
   fsBtn.className = 'score-btn';
-  fsBtn.textContent = '⛶ Vollbild';
+  fsBtn.textContent = '⛶';
+  fsBtn.title = 'Vollbild / zurück';
   fsBtn.style.cssText = 'background:var(--accent);color:#000;font-weight:bold;margin-left:auto;';
     fsBtn.addEventListener('click', () => {
     // Nur das App-interne Layout umschalten
     const isFocus = document.body.classList.toggle('score-focus');
-    fsBtn.textContent = isFocus ? '✕ Mini' : '⛶ Vollbild';
+    fsBtn.textContent = isFocus ? '✕' : '⛶';
 
     // Wir rufen einfach scoreRender() auf – genau wie der Play-Button. 
     // Das zwingt den Browser, das Layout komplett neu zu berechnen.
