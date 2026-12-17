@@ -1016,6 +1016,10 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .pdfann-sep{width:1px;height:26px;background:var(--border);margin:0 3px}
 .pdfann-sel{min-height:36px;max-width:170px;background:#141a2c;color:#cfe;border:1px solid var(--border);border-radius:6px;font-size:.78rem;padding:2px 4px}
 #pdfAnnClefSel{font-size:1.3rem !important;max-width:56px}
+.pdfann-bpm{display:inline-flex;align-items:center;gap:2px}
+.pdfann-bpm .pdf-nav-btn{min-width:34px;padding:2px 4px;font-size:1rem}
+#pdfAnnBpm{width:52px;min-height:36px;background:#141a2c;color:#cfe;border:1px solid var(--border);border-radius:6px;text-align:center;font-size:.9rem;-moz-appearance:textfield}
+#pdfAnnBpm::-webkit-outer-spin-button,#pdfAnnBpm::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .pdfann-hint{font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--accent3);flex-basis:100%}
 #pdfPageBox.pdfann-rect{touch-action:none}
 .pdfann-lupe{position:fixed;z-index:100000;border:2px solid #00b8d4;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;background:#fff}
@@ -3612,6 +3616,7 @@ input[type=range]::-webkit-slider-thumb {
   </div>
   <div class="pdfann-bar" id="pdfAnnBar" style="display:none">
     <button class="pdf-nav-btn" data-k="add" onclick="pdfAnnCmd('add')" title="Bereich aufziehen: Noten auf die vorhandenen Linien setzen">▭ Ergänzen</button>
+    <button class="pdf-nav-btn" data-k="sys" onclick="pdfAnnCmd('sys')" title="System-Rahmen über eine ganze Zeile: Bereiche darin starten gemeinsam und bleiben synchron">⬚ System</button>
     <button class="pdf-nav-btn" data-k="replace" onclick="pdfAnnCmd('replace')" title="Bereich aufziehen: weiß abdecken und neu schreiben">▭ Ersetzen</button>
     <span class="pdfann-sep"></span>
     <button class="pdf-nav-btn pdfann-glyph" data-len="1n" onclick="pdfAnnCmd('len','1n')" title="Ganze"></button>
@@ -3640,6 +3645,11 @@ input[type=range]::-webkit-slider-thumb {
     <select class="pdfann-sel" id="pdfAnnTrackSel" onchange="pdfAnnSetChange()"></select>
     <select class="pdfann-sel pdfann-glyph" id="pdfAnnClefSel" onchange="pdfAnnSetChange()"><option value="treble">𝄞</option><option value="bass">𝄢</option></select>
     <select class="pdfann-sel" id="pdfAnnKeySel" onchange="pdfAnnSetChange()"></select>
+    <span class="pdfann-bpm" title="Tempo (gleich wie im Noteneditor)">
+      <button class="pdf-nav-btn" id="pdfAnnBpmDown">−</button>
+      <input type="number" id="pdfAnnBpm" min="30" max="300" value="120" inputmode="numeric">
+      <button class="pdf-nav-btn" id="pdfAnnBpmUp">+</button>
+    </span>
     <button class="pdf-nav-btn" id="pdfAnnPlayBtn" onclick="pdfAnnPreview()" title="Vorhören: nur die PDF-Noten, die Partitur bleibt unverändert">▶</button>
     <button class="pdf-nav-btn" onclick="pdfAnnToEditor()" title="In den Noteneditor übernehmen – vorhandene Noten werden nie überschrieben (sonst neuer Track)">→ Editor</button>
     <button class="pdf-nav-btn" data-k="pan" onclick="pdfAnnCmd('pan')" title="Blatt schieben: nur scrollen, keine Werkzeuge aktiv">✋</button>
@@ -16080,6 +16090,7 @@ async function openPdf(file) {
     document.getElementById('pdfClearBtn').style.display = '';
     document.getElementById('pdfOverlayTitle').textContent = pdfName;
     setStatus('ready', 'PDF bereit');
+    openPdfOverlay();                          // nach der PDF-Wahl gleich in die Vollansicht
   } catch(e) {
     setStatus('error', 'PDF Fehler: ' + e.message); console.error(e);
   }
@@ -16118,8 +16129,16 @@ async function renderPdfPage() {
   document.getElementById('pdfZoomLbl').textContent = Math.round(pdfZoom * 100) + '%';
 }
 
+// Browser-Vollbild (versteckt Adress- und Statusleiste). Klappt nur nach einer
+// Nutzer-Aktion (Tippen) – sonst still ignoriert.
+function pdfGoFullscreen() {
+  if (document.fullscreenElement) return;
+  const el = document.documentElement;
+  try { (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {}); } catch (e) {}
+}
 function openPdfOverlay() {
   if (!pdfDoc) return;
+  pdfGoFullscreen();
   document.getElementById('pdfOverlay').classList.add('visible');
   // fit to screen on first open
   pdfZoom = pdfFitScale || 1.0;
@@ -16297,8 +16316,10 @@ function pdfAnnDrawPatch(ctx, p, opts = {}) {
   ctx.save();
   ctx.beginPath(); ctx.rect(p.x, p.y, p.w, p.h); ctx.clip();
   if (p.mode === 'replace') {
-    ctx.fillStyle = '#fff'; ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = '#000';
+    // beim Arbeiten im Bereich durchsichtig (Original scheint durch), sonst deckend
+    const see = !!opts.seeThrough;
+    ctx.fillStyle = see ? 'rgba(255,255,255,.35)' : '#fff'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = see ? 'rgba(0,0,0,.45)' : '#000';
     for (let i = 0; i < 5; i++) ctx.fillRect(p.x, p.staff.top + i * sp - lw / 2, p.w, lw);
   }
   // Ergänzen: erkannte Linien als dünne Hilfslinien zeigen (nur Anzeige beim Bearbeiten)
@@ -16332,11 +16353,22 @@ function pdfAnnDraw(preview = null, rectDraft = null) {
     // in der App farbig (grün = gesetzt, blau = klingt gerade); Export bleibt schwarz
     colorOf: it => pdfAnnPlaying.has(it) ? PDFANN_COL_PLAY : PDFANN_COL_DONE,
     guides: pdfAnnEdit && pdfAnnTool !== 'pan',
+    seeThrough: pdfAnnEdit && p === pdfAnnCur && !['pan', 'sys', 'rect'].includes(pdfAnnTool),
     preview: preview && preview.patch === p ? preview.item : null,
     frame: pdfAnnEdit ? (p.mode === 'replace' ? 'rgba(255,120,0,.8)' : 'rgba(0,166,192,.8)') : null, scale: s, cur: p === pdfAnnCur
   }));
+  if (pdfAnnEdit) {
+    (pdfAnn.systems?.[pdfPage] || []).forEach(r => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(150,80,255,.85)'; ctx.lineWidth = 2 / s; ctx.setLineDash([8 / s, 4 / s]);
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = 'rgba(150,80,255,.85)'; ctx.font = `${11 / s}px sans-serif`;
+      ctx.fillText('System', r.x + 3 / s, r.y + 12 / s);
+      ctx.restore();
+    });
+  }
   if (rectDraft) {
-    ctx.save(); ctx.strokeStyle = '#00a6c0'; ctx.lineWidth = 2 / s; ctx.setLineDash([6 / s, 4 / s]);
+    ctx.save(); ctx.strokeStyle = pdfAnnTool === 'sys' ? 'rgba(150,80,255,.9)' : '#00a6c0'; ctx.lineWidth = 2 / s; ctx.setLineDash([6 / s, 4 / s]);
     ctx.strokeRect(rectDraft.x, rectDraft.y, rectDraft.w, rectDraft.h); ctx.restore();
   }
   if (pdfAnnCalib && pdfAnnCalib.topY != null) {
@@ -16416,15 +16448,19 @@ function pdfAnnUpdateBar() {
   bar.querySelector('[data-k="bar"]')?.classList.toggle('active', pdfAnnTool === 'bar');
   bar.querySelector('[data-k="erase"]')?.classList.toggle('active', pdfAnnTool === 'erase');
   bar.querySelector('[data-k="pan"]')?.classList.toggle('active', pdfAnnTool === 'pan');
+  bar.querySelector('[data-k="sys"]')?.classList.toggle('active', pdfAnnTool === 'sys');
   bar.querySelector('[data-k="move"]')?.classList.toggle('active', pdfAnnTool === 'move');
   bar.querySelector('[data-k="lines"]')?.classList.toggle('active', pdfAnnTool === 'lines' || !!pdfAnnCalib);
   bar.querySelector('[data-k="add"]')?.classList.toggle('active', pdfAnnTool === 'rect' && pdfAnnNewMode === 'add');
   bar.querySelector('[data-k="replace"]')?.classList.toggle('active', pdfAnnTool === 'rect' && pdfAnnNewMode === 'replace');
   pdfAnnUpdateSetUI();
+  const bi = document.getElementById('pdfAnnBpm');
+  if (bi && document.activeElement !== bi && typeof metro !== 'undefined') bi.value = metro.bpm;
   const u = bar.querySelector('[data-k="undo"]'), r = bar.querySelector('[data-k="redo"]');
   if (u) u.disabled = !pdfAnnUndo.length; if (r) r.disabled = !pdfAnnRedo.length;
-  document.getElementById('pdfPageBox')?.classList.toggle('pdfann-rect', pdfAnnEdit && (pdfAnnTool === 'rect' || pdfAnnTool === 'move'));
+  document.getElementById('pdfPageBox')?.classList.toggle('pdfann-rect', pdfAnnEdit && (pdfAnnTool === 'rect' || pdfAnnTool === 'move' || pdfAnnTool === 'sys'));
   if (pdfAnnCalib) pdfAnnHint(pdfAnnCalib.topY == null ? 'Linien nicht erkannt: oberste Notenlinie antippen' : 'Jetzt unterste Notenlinie antippen');
+  else if (pdfAnnTool === 'sys') pdfAnnHint('System-Rahmen über alle Notenzeilen ziehen, die gleichzeitig klingen (z. B. Violin- + Bass-System). Bereiche darin starten gemeinsam');
   else if (pdfAnnTool === 'pan') pdfAnnHint('✋ Blatt schieben: nur scrollen – nichts wird gesetzt oder verändert. Zum Bearbeiten ✋ wieder ausschalten oder ein Werkzeug wählen');
   else if (pdfAnnTool === 'move') pdfAnnHint('Note/Pause anfassen = nur sie verschieben (Tonhöhe rastet ein) · freie Stelle = ganzen Bereich verschieben');
   else if (pdfAnnTool === 'lines') pdfAnnHint('Im Bereich die oberste Notenlinie antippen, danach die unterste');
@@ -16434,23 +16470,23 @@ function pdfAnnUpdateBar() {
   else pdfAnnHint('Im Bereich lang drücken = ' + (pdfAnnTool === 'bar' ? 'Taktstrich' : pdfAnnRest ? 'Pause' : 'Note') + ' setzen');
 }
 window.pdfAnnCmd = function(k, v) {
-  if (k === 'toggle') { pdfAnnEdit = !pdfAnnEdit; pdfAnnTool = 'pan'; pdfAnnCalib = null; if (pdfAnnEdit) pdfAnnEnsureFont(); } // startet mit ✋ (nur scrollen)
+  if (k === 'toggle') { pdfAnnEdit = !pdfAnnEdit; pdfAnnTool = 'pan'; pdfAnnCalib = null; if (pdfAnnEdit) { pdfAnnEnsureFont(); pdfGoFullscreen(); } } // startet mit ✋ (nur scrollen)
   else if (k === 'add' || k === 'replace') { pdfAnnTool = (pdfAnnTool === 'rect' && pdfAnnNewMode === k) ? 'note' : 'rect'; pdfAnnNewMode = k; }
   else if (k === 'len') { pdfAnnLen = v; if (pdfAnnTool !== 'note') pdfAnnTool = 'note'; }
   else if (k === 'dot') pdfAnnDot = !pdfAnnDot;
   else if (k === 'rest') { pdfAnnRest = !pdfAnnRest; pdfAnnTool = 'note'; }
   else if (k === 'acc') pdfAnnAcc = pdfAnnAcc === v ? null : v;
-  else if (k === 'bar' || k === 'erase' || k === 'move' || k === 'lines' || k === 'pan') { pdfAnnTool = pdfAnnTool === k ? 'note' : k; pdfAnnCalib = null; }
+  else if (k === 'bar' || k === 'erase' || k === 'move' || k === 'lines' || k === 'pan' || k === 'sys') { pdfAnnTool = pdfAnnTool === k ? 'note' : k; pdfAnnCalib = null; }
   else if (k === 'undo' && pdfAnnUndo.length) { pdfAnnRedo.push(JSON.stringify(pdfAnn)); pdfAnn = JSON.parse(pdfAnnUndo.pop()); pdfAnnSave(); }
   else if (k === 'redo' && pdfAnnRedo.length) { pdfAnnUndo.push(JSON.stringify(pdfAnn)); pdfAnn = JSON.parse(pdfAnnRedo.pop()); pdfAnnSave(); }
   else if (k === 'export') { pdfAnnExport(); return; }
   else if (k === 'clear') {
     // alle Ergänzungen dieses PDFs (alle Seiten) entfernen – direkt danach mit ↶ rückgängig machbar
-    const n = Object.values(pdfAnn.pages).reduce((a, arr) => a + arr.length, 0);
+    const n = Object.values(pdfAnn.pages).reduce((a, arr) => a + arr.length, 0) + Object.values(pdfAnn.systems || {}).reduce((a, arr) => a + arr.length, 0);
     if (!n) { pdfAnnHint('Keine Ergänzungen vorhanden – das PDF ist im Originalzustand'); return; }
     if (!confirm(`Alle ${n} Bereich(e) auf allen Seiten löschen und das Original-PDF wiederherstellen?`)) return;
     pdfAnnSnapshot();
-    pdfAnn = { pages: {} }; pdfAnnCalib = null;
+    pdfAnn = { pages: {}, systems: {} }; pdfAnnCalib = null;
     pdfAnnSave();
   }
   pdfAnnUpdateBar(); pdfAnnDraw();
@@ -16515,7 +16551,7 @@ function pdfAnnEnsureFont() {
     const b = box(); if (!b || !b.contains(e.target)) return;
     const pt = toPdf(e.clientX, e.clientY);
     if (pdfAnnCalib) { pending = { id: e.pointerId, x0: e.clientX, y0: e.clientY, pt, calib: true }; return; }
-    if (pdfAnnTool === 'rect') {
+    if (pdfAnnTool === 'rect' || pdfAnnTool === 'sys') {
       e.preventDefault();
       rect = { id: e.pointerId, a: pt, r: { x: pt.x, y: pt.y, w: 0, h: 0 } };
       try { b.setPointerCapture(e.pointerId); } catch (_) {}
@@ -16597,7 +16633,7 @@ function pdfAnnEnsureFont() {
     if (move && e.pointerId === move.id) { move = null; hideLupe(); pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw(); return; }
     if (rect && e.pointerId === rect.id) {
       const r = rect.r; rect = null;
-      if (ok && r.w > 20 && r.h > 10) newPatch(r); else pdfAnnDraw();
+      if (ok && r.w > 20 && r.h > 10) { if (pdfAnnTool === 'sys') newSystem(r); else newPatch(r); } else pdfAnnDraw();
       return;
     }
     if (pending && e.pointerId === pending.id) {
@@ -16616,6 +16652,7 @@ function pdfAnnEnsureFont() {
       else {                                   // kurz tippen = Bereich markieren (für Track/Schlüssel/Tonart)
         const hit = patchAt(p.pt);
         if (hit && hit !== pdfAnnCur) { pdfAnnCur = hit; pdfAnnUpdateSetUI(); pdfAnnDraw(); }
+        else if (!hit && pdfAnnCur) { pdfAnnCur = null; pdfAnnUpdateSetUI(); pdfAnnDraw(); }   // leere Stelle = Bereich abwählen (Ersetzen wird deckend)
       }
       return;
     }
@@ -16632,6 +16669,13 @@ function pdfAnnEnsureFont() {
   }
   document.addEventListener('pointerup', e => finish(e, true));
   document.addEventListener('pointercancel', e => finish(e, false));
+  function newSystem(r) {
+    pdfAnnSnapshot();
+    pdfAnnSystems().push({ x: r.x, y: r.y, w: r.w, h: r.h });
+    pdfAnnTool = 'pan';
+    pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw();
+    pdfAnnHint('System-Rahmen angelegt – Bereiche, deren Mitte darin liegt, starten gemeinsam');
+  }
   function newPatch(r) {
     const staff = pdfAnnDetectStaff(r);
     pdfAnnSnapshot();
@@ -16675,7 +16719,13 @@ function pdfAnnEnsureFont() {
   }
   function erase(pt) {
     const p = patchAt(pt);
-    if (!p) return;
+    if (!p) {
+      const sys = pdfAnnSystems(), i = sys.findIndex(r => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
+      if (i >= 0 && confirm('Diesen System-Rahmen löschen? (Die Bereiche darin bleiben)')) {
+        pdfAnnSnapshot(); sys.splice(i, 1); pdfAnnSave(); pdfAnnUpdateBar(); pdfAnnDraw();
+      }
+      return;
+    }
     const sp = p.staff.space;
     const { best, bd } = nearestItem(p, pt);
     pdfAnnSnapshot();
@@ -16733,20 +16783,40 @@ window.pdfAnnSetChange = function() {
   pdfAnnUpdateSetUI(); pdfAnnUpdateBar(); pdfAnnDraw();
 };
 // alle Bereiche → Schritte je Track
+const PDFANN_BEATS = { '1n': 4, '2n': 2, '4n': 1, '8n': 0.5, '16n': 0.25, '32n': 0.125, '64n': 0.0625 };
+// Systeme (Rahmen über eine ganze Zeile) je Seite
+function pdfAnnSystems(page = pdfPage) {
+  if (!pdfAnn.systems) pdfAnn.systems = {};
+  return pdfAnn.systems[page] || (pdfAnn.systems[page] = []);
+}
+// alle Bereiche → Schritte je Track.
+// Bereiche in einem System-Rahmen starten gemeinsam; danach werden kürzere
+// Stimmen mit Pausen bis zum Ende der längsten aufgefüllt (bleiben synchron).
+// Bereiche ohne System laufen wie bisher einfach weiter.
 function pdfAnnBuildTracks() {
-  const all = [];
-  Object.entries(pdfAnn.pages).forEach(([pn, arr]) => arr.forEach(p => all.push({ pn: Number(pn), p })));
+  const S = window.__scoreApi;
   const groups = new Map();
-  all.sort((a, b) => a.pn - b.pn || a.p.y - b.p.y || a.p.x - b.p.x).forEach(({ p, pn }) => {
-    const set = pdfAnnSetOf(p);
-    if (!groups.has(set.track)) groups.set(set.track, { clef: set.clef, key: set.key, steps: [], refs: [] });
-    const g = groups.get(set.track), sp = p.staff.space;
-    const S = window.__scoreApi;
+  const grp = set => {
+    if (!groups.has(set.track)) groups.set(set.track, { clef: set.clef, key: set.key, steps: [], refs: [], beats: 0 });
+    return groups.get(set.track);
+  };
+  const beatsOf = st => (PDFANN_BEATS[st.len] || 1) * (st.dot ? 1.5 : 1);
+  const padTo = (g, target) => {
+    let rest = target - g.beats;
+    for (const [len, b] of Object.entries(PDFANN_BEATS)) {
+      while (rest >= b - 1e-6) { g.steps.push({ notes: [], len, rest: true, dot: false }); g.refs.push(null); g.beats += b; rest -= b; }
+    }
+  };
+  function appendPatch(pn, p) {
+    const set = pdfAnnSetOf(p), g = grp(set), sp = p.staff.space;
     const base = S.diatonicIndex(set.clef === 'bass' ? 'G2' : 'E4');   // unterste Linie
     let barAcc = {}, last = null;
     [...p.items].sort((a, b) => a.x - b.x).forEach(it => {
       if (it.t === 'b') { barAcc = {}; last = null; return; }
-      if (it.t === 'r') { g.steps.push({ notes: [], len: it.len, rest: true, dot: !!it.dot }); g.refs.push({ pn, p, items: [it] }); last = null; return; }
+      if (it.t === 'r') {
+        const st = { notes: [], len: it.len, rest: true, dot: !!it.dot };
+        g.steps.push(st); g.refs.push({ pn, p, items: [it] }); g.beats += beatsOf(st); last = null; return;
+      }
       const name = S.fromDiatonicIndex(base + it.pos);
       let acc = it.acc || null;
       if (acc) barAcc[name] = acc; else if (barAcc[name]) acc = barAcc[name];
@@ -16758,8 +16828,31 @@ function pdfAnnBuildTracks() {
         return;
       }
       const step = { notes: [note], len: it.len, rest: false, dot: !!it.dot };
-      g.steps.push(step); g.refs.push({ pn, p, items: [it] }); last = { step, cx };
+      g.steps.push(step); g.refs.push({ pn, p, items: [it] }); g.beats += beatsOf(step); last = { step, cx };
     });
+  }
+  // Einheiten in Lesereihenfolge: System-Rahmen (mit ihren Bereichen) und lose Bereiche
+  const units = [];
+  const pages = new Set([...Object.keys(pdfAnn.pages), ...Object.keys(pdfAnn.systems || {})].map(Number));
+  [...pages].forEach(pn => {
+    const sys = (pdfAnn.systems?.[pn] || []).map(r => ({ r, patches: [] }));
+    (pdfAnn.pages[pn] || []).forEach(p => {
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      const hit = sys.find(u => cx >= u.r.x && cx <= u.r.x + u.r.w && cy >= u.r.y && cy <= u.r.y + u.r.h);
+      if (hit) hit.patches.push(p); else units.push({ pn, y: p.y, x: p.x, patches: [p], sys: false });
+    });
+    sys.forEach(u => units.push({ pn, y: u.r.y, x: u.r.x, patches: u.patches, sys: true }));
+  });
+  units.sort((a, b) => a.pn - b.pn || a.y - b.y || a.x - b.x).forEach(u => {
+    if (!u.sys) { appendPatch(u.pn, u.patches[0]); return; }
+    if (!u.patches.length) return;
+    const tracks = [...new Set(u.patches.map(p => pdfAnnSetOf(p).track))];
+    u.patches.forEach(p => grp(pdfAnnSetOf(p)));
+    const start = Math.max(...tracks.map(tn => groups.get(tn).beats));
+    tracks.forEach(tn => padTo(groups.get(tn), start));               // gemeinsamer Start
+    [...u.patches].sort((a, b) => a.x - b.x).forEach(p => appendPatch(u.pn, p));
+    const end = Math.max(...tracks.map(tn => groups.get(tn).beats));
+    tracks.forEach(tn => padTo(groups.get(tn), end));                 // gemeinsames Ende
   });
   return groups;
 }
@@ -16821,7 +16914,7 @@ window.pdfAnnPreview = function() {
   // klingende Zeichen blau färben; erste Stimme bestimmt Seite und Bildausschnitt
   const cur = used.map(() => null);
   window.__scorePreviewHook = (i, sIdx) => {
-    const ref = used[i]?.[1].refs[sIdx];
+    const ref = used[i]?.[1].refs[sIdx];   // null = automatisch aufgefüllte Pause
     cur[i] = ref || null;
     pdfAnnPlaying = new Set(cur.filter(Boolean).flatMap(r => r.items));
     if (i === 0 && ref) {
@@ -16844,6 +16937,26 @@ window.pdfAnnPreview = function() {
 };
 
 // ── Export als PDF / Drucken ──────────────────────────────────
+// ── Tempo in der PDF-Leiste (gleiches Tempo wie Noteneditor/Metronom) ──
+(function pdfAnnBpmInstall() {
+  const down = document.getElementById('pdfAnnBpmDown'), up = document.getElementById('pdfAnnBpmUp'), inp = document.getElementById('pdfAnnBpm');
+  if (!down || !up || !inp) return;
+  const cur = () => (typeof metro !== 'undefined' ? metro.bpm : Number(inp.value) || 120);
+  const set = v => {
+    v = Math.max(30, Math.min(300, Math.round(v)));
+    if (typeof window.metroSetBpm === 'function') window.metroSetBpm(v);
+    if (document.activeElement !== inp) inp.value = cur();
+  };
+  const hold = (btn, dir) => {
+    let iv = null, t0 = null;
+    const stop = () => { clearTimeout(t0); clearInterval(iv); iv = t0 = null; };
+    btn.addEventListener('pointerdown', () => { set(cur() + dir); t0 = setTimeout(() => { iv = setInterval(() => set(cur() + dir), 80); }, 400); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+  };
+  hold(down, -1); hold(up, 1);
+  inp.addEventListener('change', () => set(parseInt(inp.value) || cur()));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+})();
 function pdfAnnLoadLib() {
   return new Promise((resolve, reject) => {
     if (window.PDFLib) { resolve(); return; }
