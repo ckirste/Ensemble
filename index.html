@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-1</title>
+<title>Ensemble v130-2</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2887,7 +2887,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-1</div>
+    <div class="splash-version">v130-2</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -15306,6 +15306,26 @@ function scoreRenderPrintPagesInner() {
       sysPadL = Math.max(sysPadL, parseFloat(el?.dataset.padL) || 0);
     });
     const sysReserveL = sysPadL > 0 ? sysPadL + 3 : 0;
+    // Gemeinsamer Maßstab für ALLE Tracks dieses Systems: früher wurde jeder
+    // Track einzeln auf die volle Zeilenbreite gestreckt — ein Track, der hier
+    // weniger Takte hat (endet früher), wurde dadurch auseinandergezogen und
+    // seine Taktstriche passten nicht mehr zu den anderen.
+    let sysStartX = Infinity, sysEndX = -Infinity, sysMinScale = 0;
+    scoreTracks.forEach((t, tIdx) => {
+      const ms = measuresByTrack[tIdx].slice(m, m + barsInLine);
+      const sIdxs = ms.flat();
+      if (!sIdxs.length) return;
+      const tl = liveUnits[tIdx]?.querySelector('.score-track-row .score-timeline');
+      const fEl = tl?.querySelector(`.score-step[data-sidx="${sIdxs[0]}"]`);
+      const lEl = tl?.querySelector(`.score-step[data-sidx="${sIdxs[sIdxs.length - 1]}"]`);
+      if (!fEl || !lEl) return;
+      sysStartX = Math.min(sysStartX, fEl.offsetLeft);
+      sysEndX   = Math.max(sysEndX, lEl.offsetLeft + lEl.offsetWidth);
+      sysMinScale = Math.max(sysMinScale, lineGeom(tIdx, ms)?.minScale || 0);
+    });
+    const sysScale = sysEndX > sysStartX
+      ? Math.min(3, Math.max(Math.min(3, Math.max(0.5, (lineTargetW - sysReserveL - SCORE_PRINT_RESERVE_R) / (sysEndX - sysStartX))), sysMinScale))
+      : 1;
     const systemH = (tracksInThisSystem - 1) * ROW_STEP + PAGE_ROW_H + TITLE_H;
     if (heightOnPage > 0 && heightOnPage + systemH > availPageH) newPage();
     const systemDiv = document.createElement('div');
@@ -15389,9 +15409,9 @@ function scoreRenderPrintPagesInner() {
         const clampScale = f => Math.min(3, Math.max(0.5, f));
         const reserveL = sysReserveL;
         const reserveR = SCORE_PRINT_RESERVE_R;
-        // nie stärker stauchen, als die Noten es zulassen (siehe lineGeom)
-        const minScale = lineGeom(tIdx, measures)?.minScale || 0;
-        const scaleXFactor = Math.min(3, Math.max(clampScale((lineTargetW - reserveL - reserveR) / naturalW), minScale));
+        // Gemeinsamer System-Maßstab (siehe sysScale oben) — Takte bleiben bündig,
+        // auch wenn dieser Track hier weniger Takte hat als die anderen
+        const scaleXFactor = sysScale;
         viewport.style.width = lineTargetW + 'px';
         const fullClone = liveTimeline.cloneNode(true);
         // Editor-Taktstriche entfernen — der Druck zeichnet eigene (siehe unten),
@@ -15418,7 +15438,7 @@ function scoreRenderPrintPagesInner() {
           });
         }
         fullClone.style.position = 'relative';
-        fullClone.style.left = (reserveL - startX * scaleXFactor) + 'px';
+        fullClone.style.left = (reserveL - sysStartX * scaleXFactor) + 'px';
         fullClone.style.transform = `scaleX(${scaleXFactor})`;
         fullClone.style.transformOrigin = 'left top';
         // WICHTIG: die Streckung soll nur die ABSTÄNDE zwischen den Noten
@@ -15471,9 +15491,10 @@ function scoreRenderPrintPagesInner() {
         measures.forEach((sIdxs, mi) => {
           const lastInBar = liveTimeline.querySelector(`.score-step[data-sidx="${sIdxs[sIdxs.length-1]}"]`);
           if (lastInBar) {
-            let barX = reserveL + ((lastInBar.offsetLeft + lastInBar.offsetWidth) - startX) * scaleXFactor;
-            // Strich am Zeilenende ans Ende des rechten Randes (hinter die letzte Note)
-            if (lastInBar === lastEl) barX = Math.max(barX, lineTargetW - 2);
+            let barX = reserveL + ((lastInBar.offsetLeft + lastInBar.offsetWidth) - sysStartX) * scaleXFactor;
+            // Strich am Zeilenende ans Ende des rechten Randes (hinter die letzte Note) —
+            // nur wenn dieser Track bis zum Zeilenende reicht
+            if (lastInBar === lastEl && measures.length === barsInLine) barX = Math.max(barX, lineTargetW - 2);
             // Letzter Takt dieses Tracks = Ende des Stücks → Schlussstrich
             // (dünn links, dick rechts) statt eines normalen Taktstrichs
             const isFinal = (m + mi) === measuresByTrack[tIdx].length - 1;
@@ -15489,6 +15510,8 @@ function scoreRenderPrintPagesInner() {
               thin.style.left = (endX - 5 - 4 - 1.5) + 'px';
               viewport.appendChild(thin);
               viewport.appendChild(thick);
+              // Track endet vor dem Zeilenende → Notenlinien nach dem Schlussstrich abdecken
+              if (measures.length < barsInLine) lineDiv._staffEndX = endX;
               return;
             }
             const bar = document.createElement('div');
@@ -15504,6 +15527,12 @@ function scoreRenderPrintPagesInner() {
       vpWrap.style.cssText = `position:relative;flex-shrink:0;height:100%;width:${viewport.style.width || 'auto'}`;
       vpWrap.appendChild(viewport);
       lineDiv._vpWrap = vpWrap;
+      if (lineDiv._staffEndX != null) {
+        const cover = document.createElement('div');
+        cover.className = 'score-print-staff-cover';
+        cover.style.cssText = `position:absolute;left:${lineDiv._staffEndX}px;top:66px;width:${Math.max(0, lineTargetW - lineDiv._staffEndX) + 400}px;height:48px;background:#fff;z-index:5`;
+        vpWrap.appendChild(cover);
+      }
       lineDiv.appendChild(vpWrap);
       linesStack.appendChild(lineDiv);
     });
