@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130</title>
+<title>Ensemble v130-1</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2887,7 +2887,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130</div>
+    <div class="splash-version">v130-1</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -14583,6 +14583,31 @@ function scoreRecFlushOffs() {
 // Tracks und bei langen Noten/Pausen — halbe/ganze — zu hörbarem Timing-Drift
 // zwischen den Tracks führte, da jeder Step-Delay einfach an den vorherigen
 // verketteten setTimeout-Aufruf angehängt wurde, ohne Korrektur).
+// Mitscrollen während der Wiedergabe (gebündelt, ohne Animation)
+const _scoreFollow = new Map();
+let _scoreFollowRaf = 0;
+function scoreQueueFollow(ti, sIdx) {
+  _scoreFollow.set(ti, sIdx);
+  if (_scoreFollowRaf) return;
+  _scoreFollowRaf = requestAnimationFrame(() => {
+    _scoreFollowRaf = 0;
+    const units = document.querySelectorAll('#scoreTracksContainer .score-track-unit');
+    _scoreFollow.forEach((si, t) => {
+      const row = units[t]?.querySelector('.score-track-row');
+      const el = units[t]?.querySelector(`.score-timeline > .score-step[data-sidx="${si}"]`);
+      if (!row || !el) return;
+      const rr = row.getBoundingClientRect(), er = el.getBoundingClientRect();
+      // erst nachziehen, wenn der Step ins rechte Viertel (oder links raus) läuft
+      if (er.right > rr.right - rr.width * 0.25 || er.left < rr.left + 60) {
+        row.scrollLeft += (er.left + er.width / 2) - (rr.left + rr.width * 0.4);
+      }
+    });
+    _scoreFollow.clear();
+  });
+}
+// Zähler je Layer+Ton: ein Note-Off darf nur die Note abschalten, die er
+// selbst angeschlagen hat – nicht eine inzwischen neu angeschlagene gleiche Note.
+const _scoreNoteGen = new Map();
 function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
   const runId       = scorePlayRunId;
   const targetTime  = scorePlayStartTime + elapsedMs;
@@ -14622,11 +14647,11 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
     }
 
     // ── Auto-Scroll zum aktuellen Step ────────────────────────────
-    scoreSetTimeout(() => {
-      const units = document.querySelectorAll('.score-track-unit');
-      const steps = units[ti]?.querySelectorAll('.score-step');
-      steps?.[sIdx]?.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
-    }, 0);
+    // Früher: bei JEDEM Schritt JEDES Tracks eine weiche scrollIntoView-Animation.
+    // Bei vielen Tracks mit kurzen Werten/Pausen blockierte das das Handy und
+    // die Wiedergabe kam ins Stocken. Jetzt: Wunsch nur vormerken, einmal pro
+    // Bild gesammelt abarbeiten und nur scrollen, wenn der Step aus dem Bild läuft.
+    if (ti < 1000) scoreQueueFollow(ti, sIdx);
 
     // ── Notendauer berechnen (N-tole: 2/N-Regel) ─────────────────
     let dur = s ? DUR_MAP[s.len] * (s.dot ? 1.5 : 1) : 1;
@@ -14700,6 +14725,13 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
 
           if (!isTiedTo) {
             const noteOffDelay = noteOffMs;
+            // Generation je Ton merken (für das passende Note-Off)
+            const myGen = s.notes.map(n => {
+              const k = layerId + '_' + (noteToMidi(n.p, n.a) + globalTranspose + (layer?.transpose ?? 0));
+              const g = (_scoreNoteGen.get(k) || 0) + 1;
+              _scoreNoteGen.set(k, g);
+              return g;
+            });
             engine.ensureCtx().then(() => {
               if (scorePlayTimer === null || runId !== scorePlayRunId) return;
               const tAbs = engine.ctx.currentTime + 0.012;
@@ -14715,8 +14747,10 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
 
             scoreSetTimeout(() => {
               if (s.tie) return;
-              s.notes.forEach(n => {
+              s.notes.forEach((n, ni) => {
                 const midi = noteToMidi(n.p, n.a)+ globalTranspose + (layer?.transpose ?? 0);
+                // inzwischen gleicher Ton neu angeschlagen? → nicht abschalten
+                if (_scoreNoteGen.get(layerId + '_' + midi) !== myGen[ni]) return;
                 engine.stop(midi, layerId);
                 scoreRecHook('off', midi, 0, layer, layerId, sfIdx, pIdx, vol);
               });
