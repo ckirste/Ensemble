@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-2</title>
+<title>Ensemble v130-3</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2887,7 +2887,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-2</div>
+    <div class="splash-version">v130-3</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -15488,6 +15488,19 @@ function scoreRenderPrintPagesInner() {
 
         // Taktstriche als eigenes Overlay im Sichtfenster einfügen (an den
         // Takt-Enden, relativ zur Fenster-Verschiebung UND Justierung positioniert)
+        // Schlussstrich (dünn links, dick rechts) — rechte Kante bei barX + 2
+        const drawFinal = barX => {
+          const endX = barX + 2;
+          const thick = document.createElement('div');
+          thick.className = 'score-print-barline score-print-barline-final-thick';
+          thick.style.left = (endX - 5) + 'px';
+          const thin = document.createElement('div');
+          thin.className = 'score-print-barline score-print-barline-final-thin';
+          thin.style.left = (endX - 5 - 4 - 1.5) + 'px';
+          viewport.appendChild(thin);
+          viewport.appendChild(thick);
+        };
+        lineDiv._barXs = lineDiv._barXs || [];
         measures.forEach((sIdxs, mi) => {
           const lastInBar = liveTimeline.querySelector(`.score-step[data-sidx="${sIdxs[sIdxs.length-1]}"]`);
           if (lastInBar) {
@@ -15495,31 +15508,24 @@ function scoreRenderPrintPagesInner() {
             // Strich am Zeilenende ans Ende des rechten Randes (hinter die letzte Note) —
             // nur wenn dieser Track bis zum Zeilenende reicht
             if (lastInBar === lastEl && measures.length === barsInLine) barX = Math.max(barX, lineTargetW - 2);
-            // Letzter Takt dieses Tracks = Ende des Stücks → Schlussstrich
-            // (dünn links, dick rechts) statt eines normalen Taktstrichs
-            const isFinal = (m + mi) === measuresByTrack[tIdx].length - 1;
-            lineDiv._barXs = lineDiv._barXs || [];
+            // Schlussstrich nur am Ende des STÜCKS (längster Track) — ein Track,
+            // der früher endet, bekommt dort einen normalen Taktstrich
+            const isFinal = (m + mi) === maxMeasures - 1;
             lineDiv._barXs.push({ x: barX, final: isFinal });
-            if (isFinal) {
-              const endX = barX + 2; // rechte Kante wie beim normalen Strich
-              const thick = document.createElement('div');
-              thick.className = 'score-print-barline score-print-barline-final-thick';
-              thick.style.left = (endX - 5) + 'px';
-              const thin = document.createElement('div');
-              thin.className = 'score-print-barline score-print-barline-final-thin';
-              thin.style.left = (endX - 5 - 4 - 1.5) + 'px';
-              viewport.appendChild(thin);
-              viewport.appendChild(thick);
-              // Track endet vor dem Zeilenende → Notenlinien nach dem Schlussstrich abdecken
-              if (measures.length < barsInLine) lineDiv._staffEndX = endX;
-              return;
-            }
+            if (isFinal) { drawFinal(barX); return; }
             const bar = document.createElement('div');
             bar.className = 'score-print-barline';
             bar.style.left = barX + 'px';
             viewport.appendChild(bar);
           }
         });
+        // Track endet früher, Stück endet aber in DIESER Zeile → Schlussstrich
+        // am Zeilenende trotzdem durchziehen (Notenlinien laufen leer bis dorthin)
+        if (measures.length < barsInLine && m + barsInLine === maxMeasures) {
+          const fx = lineTargetW - 2;
+          lineDiv._barXs.push({ x: fx, final: true });
+          drawFinal(fx);
+        }
       }
       // Wrapper ohne overflow:hidden um das Sichtfenster: darin dürfen die
       // Verbindungs-Taktstriche zur nächsten Zeile nach unten herausragen
@@ -15527,12 +15533,6 @@ function scoreRenderPrintPagesInner() {
       vpWrap.style.cssText = `position:relative;flex-shrink:0;height:100%;width:${viewport.style.width || 'auto'}`;
       vpWrap.appendChild(viewport);
       lineDiv._vpWrap = vpWrap;
-      if (lineDiv._staffEndX != null) {
-        const cover = document.createElement('div');
-        cover.className = 'score-print-staff-cover';
-        cover.style.cssText = `position:absolute;left:${lineDiv._staffEndX}px;top:66px;width:${Math.max(0, lineTargetW - lineDiv._staffEndX) + 400}px;height:48px;background:#fff;z-index:5`;
-        vpWrap.appendChild(cover);
-      }
       lineDiv.appendChild(vpWrap);
       linesStack.appendChild(lineDiv);
     });
