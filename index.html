@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-3</title>
+<title>Ensemble v130-4</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2887,7 +2887,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-3</div>
+    <div class="splash-version">v130-4</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -14476,7 +14476,25 @@ function scoreStopPlay() {
   if (stopBtn)   stopBtn.style.display = 'none';
   scoreRender();
   }
-function scoreStartPlay(trackFilter, startSIdx) {
+// Dauer eines Steps in Schlägen (wie in scheduleTrackStep, N-tole: 2/N-Regel)
+function scoreStepBeats(s) {
+  if (!s) return 1;
+  let d = DUR_MAP[s.len] * (s.dot ? 1.5 : 1);
+  if (s.subdivision && s.subdivision > 1) d *= 2;
+  return d;
+}
+// Schlag, an dem Step sIdx eines Tracks beginnt
+function scoreBeatOfStep(track, sIdx) {
+  let b = 0;
+  for (let i = 0; i < sIdx && i < track.data.length; i++) b += scoreStepBeats(track.data[i]);
+  return b;
+}
+
+// startBeat (optional): alle Tracks ab DIESEM Schlag starten. Jeder Track
+// sucht sich seinen ersten Step ab dort — früher bekam jeder Track dieselbe
+// Step-NUMMER, die bei unterschiedlichen Notenwerten aber an ganz
+// verschiedenen Stellen im Stück liegt.
+function scoreStartPlay(trackFilter, startSIdx, startBeat) {
   scoreStopPlay();
   scorePlayTrackFilter = trackFilter;
   const stopBtn = document.getElementById('scoreStopBtn');
@@ -14497,11 +14515,23 @@ function scoreStartPlay(trackFilter, startSIdx) {
   scorePlayStartTime = performance.now();
 
   // Jeden Track unabhängig starten
+  let started = 0;
   tracksToPlay.forEach(({ track, ti }) => {
-    scoreTrackPos[ti]   = startSIdx ?? 0;
     scoreTrackTimers[ti] = null;
-    scheduleTrackStep(ti, track, msPerBeat, 0, 0);
+    let pos = startSIdx ?? 0, offMs = 0;
+    if (startBeat != null && startBeat > 0) {
+      // ersten Step suchen, der AB startBeat beginnt; liegt startBeat mitten in
+      // einer langen Note, startet der Track mit dem nächsten Step (passend verzögert)
+      let b = 0; pos = 0;
+      while (pos < track.data.length && b < startBeat - 1e-6) b += scoreStepBeats(track.data[pos++]);
+      offMs = (b - startBeat) * msPerBeat;
+    }
+    if (pos >= track.data.length) return;   // Track ist an dieser Stelle schon zu Ende
+    scoreTrackPos[ti] = pos;
+    scheduleTrackStep(ti, track, msPerBeat, 0, offMs);
+    started++;
   });
+  if (!started) scoreStopPlay();
 }
 
 window.scoreStartPlay = scoreStartPlay;
@@ -14525,8 +14555,10 @@ function scorePreviewTracks(list) {
 }
 
 window.scoreStartPlayCursor = function() {
-  const start = scoreActive ? scoreActive.sIdx : 0;
-  scoreStartPlay(null, start);
+  // Zeitpunkt (Schlag) des aktiven Steps im aktiven Track → alle Tracks ab dort
+  const t = scoreActive ? scoreTracks[scoreActive.tIdx] : null;
+  const beat = t ? scoreBeatOfStep(t, scoreActive.sIdx) : 0;
+  scoreStartPlay(null, 0, beat);
 };
 
 window.scoreStartPlayTrackCursor = function(tIdx) {
@@ -14775,7 +14807,9 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
     scoreTrackPos[ti] = nextSIdx;
 
     if (nextSIdx < track.data.length) {
-      scheduleTrackStep(ti, track, msPerBeat, thisDurMs, elapsedMs + thisDurMs);
+      // ungerundet weiterzählen, sonst laufen Tracks mit vielen kurzen Steps
+      // gegenüber Tracks mit langen Noten langsam auseinander
+      scheduleTrackStep(ti, track, msPerBeat, thisDurMs, elapsedMs + dur * msPerBeat);
     } else {
       scoreTrackTimers[ti] = null;
       // Alle Tracks fertig? → Stop
