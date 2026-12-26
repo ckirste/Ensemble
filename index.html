@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-6</title>
+<title>Ensemble v130-7</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2887,7 +2887,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-6</div>
+    <div class="splash-version">v130-7</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -12173,6 +12173,20 @@ scoreTracks.forEach(t => {
   }
   window._scorePendingScroll = scrollPositions;
 
+  // Senkrechte Lage sichern: Beim Leeren wird der Inhalt kurz niedrig und der
+  // Browser kappt scrollTop — stand man unten im letzten Track, sprang die
+  // Ansicht danach zum vorletzten. (Bei schnellem Doppel-Aufbau alte Werte behalten)
+  const vScroll = window._scorePendingVScroll || [];
+  if (!window._scorePendingVScroll) {
+    for (let el = container; el; el = el.parentElement) {
+      if (el.scrollTop > 0) vScroll.push([el, el.scrollTop]);
+    }
+    vScroll.winY = window.scrollY;
+  }
+  window._scorePendingVScroll = vScroll;
+  // Höhe halten, solange neu aufgebaut wird (verhindert das Kappen schon vorher)
+  container.style.minHeight = container.offsetHeight + 'px';
+
   container.innerHTML = '';
 
   // Hilfsfunktion für kompakte Buttons (einmal außerhalb der Schleife)
@@ -12840,8 +12854,15 @@ totalX += stepW;
   container.querySelectorAll('.score-track-row').forEach((row, i) => {
     if (scrollPositions[i]) row.scrollLeft = scrollPositions[i];
   });
+  container.style.minHeight = '';
+  const restoreV = () => {
+    vScroll.forEach(([el, y]) => { if (Math.abs(el.scrollTop - y) > 0.5) el.scrollTop = y; });
+    if (vScroll.winY != null && window.scrollY !== vScroll.winY) window.scrollTo(window.scrollX, vScroll.winY);
+  };
+  restoreV();
   // … und nach dem Layout nochmals, falls Overlays die Breite noch geändert haben
   requestAnimationFrame(() => {
+    if (window._scorePendingVScroll === vScroll) { restoreV(); window._scorePendingVScroll = null; }
     if (window._scorePendingScroll !== scrollPositions) return; // ein neuerer Aufbau übernimmt
     window._scorePendingScroll = null;
     scoreAttachSyncScroll(container);
