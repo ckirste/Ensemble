@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-4</title>
+<title>Ensemble v130-6</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2887,7 +2887,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-4</div>
+    <div class="splash-version">v130-6</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -6715,6 +6715,9 @@ function renderLayers() {
     row.appendChild(details);
     list.appendChild(row);
   });
+  // Ist gerade ein Layer im Center-Menü offen? → dessen frisch gebaute Details
+  // dorthin übernehmen (sonst zeigt das Center-Menü noch den alten Stand)
+  if (typeof window.__layerDetailsRefresh === 'function') window.__layerDetailsRefresh();
 }
 // ── Visualizer ────────────────────────────────────────────────
 const vizEl = document.getElementById('viz');
@@ -20995,18 +20998,40 @@ if (scoreHeader && !document.getElementById('scoreFullscreenBtn')) {
 }
 
 // 3. Querformat / Fullscreen (NUR EINMAL registriert)
+// Kurze Rückmeldung unten am Bildschirm (verschwindet nach 3 s)
+function appFlashMsg(txt) {
+  let el = document.getElementById('appFlashMsg');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'appFlashMsg';
+    el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.85);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;max-width:90vw;pointer-events:none;transition:opacity .3s';
+    document.body.appendChild(el);
+  }
+  el.textContent = txt;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, 3000);
+}
 document.getElementById('forceLandscapeBtn')?.addEventListener('click', async () => {
+  // Schritt für Schritt, damit klar ist, WELCHER Teil scheitert
+  // (früher wurde jeder Fehler still verschluckt)
+  const el = document.documentElement;
+  let fsOk = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!fsOk) {
+    try {
+      await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      fsOk = true;
+    } catch (e) {
+      appFlashMsg('Vollbild nicht möglich: ' + (e?.message || e));
+      return;
+    }
+  }
   try {
-    if (!document.fullscreenElement) {
-      await document.documentElement.requestFullscreen();
-    }
-    if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock('landscape');
-    }
-  } catch(e) {
-    // Absichtlich still: schlägt fehl, wenn der Browser das nicht unterstützt.
-    // Alert-Meldung kann drin bleiben, wenn du sie willst:
-    // alert('Dein Browser unterstützt das Erzwingen des Querformats leider nicht.');
+    if (!screen.orientation?.lock) throw new Error('Querformat-Sperre wird vom Browser nicht unterstützt');
+    await screen.orientation.lock('landscape');
+    appFlashMsg('Vollbild + Querformat aktiv');
+  } catch (e) {
+    appFlashMsg('Querformat nicht möglich: ' + (e?.message || e));
   }
 });
 
@@ -21040,6 +21065,41 @@ function _restoreOpenDetails(container) {
   if (_openLayerRow) _openLayerRow.classList.remove('active');
   _openLayerRow = null;
 }
+
+// Nach renderLayers(): Die Layer-Zeilen wurden neu gebaut, das Center-Menü
+// zeigt aber noch die alten (abgehängten) Details. → Neue Zeile desselben
+// Layers suchen und ihre Details ins Center-Menü holen (Scrollposition bleibt).
+window.__layerDetailsRefresh = function() {
+  if (!_openLayerRow || _openLayerRow.isConnected) return;
+  const container = document.getElementById('layerDetailContainer');
+  if (!container) return;
+  const list = document.getElementById('layerList');
+  // Master: das Master-Panel selbst bleibt bestehen, nur die Zeile neu markieren
+  if (_openLayerRow.classList.contains('master-layer')) {
+    const mRow = list?.querySelector('.layer-row.master-layer');
+    _openLayerRow = mRow || null;
+    if (mRow) mRow.classList.add('active');
+    return;
+  }
+  const id = _openLayerRow.dataset.layerId;
+  const newRow = list?.querySelector(`.layer-row[data-layer-id="${id}"]`);
+  const newDetails = newRow?.querySelector('.layer-details');
+  if (!newRow || !newDetails) { closeLayerDetails(); return; }   // Layer gelöscht
+  const scrollTop = container.scrollTop;
+  container.querySelectorAll('.layer-details').forEach(d => d.remove());
+  container.appendChild(newDetails);
+  if (!newDetails.querySelector('.close-detail-btn')) {
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'score-btn danger close-detail-btn';
+    closeBtn.textContent = '✕ Details schließen';
+    closeBtn.style.cssText = 'margin-top:15px;width:100%;padding:10px;font-weight:bold;';
+    closeBtn.onclick = (ev) => { ev.stopPropagation(); closeLayerDetails(); };
+    newDetails.appendChild(closeBtn);
+  }
+  newRow.classList.add('active');
+  _openLayerRow = newRow;
+  container.scrollTop = scrollTop;
+};
 
 const layerListEl = document.getElementById('layerList');
 if (layerListEl) {
