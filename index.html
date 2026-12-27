@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-9</title>
+<title>Ensemble v130-11</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2906,7 +2906,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-9</div>
+    <div class="splash-version">v130-11</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -9695,6 +9695,9 @@ function scoreNextBarBoundary(track, t) {
   return x;
 }
 const SCORE_TS_GAP = 30; // Platz für die neue Taktart mitten in der Zeile (px)
+const SCORE_REP_GAP = 38;      // Platz vor dem ersten Step eines Takts mit Wiederholungsanfang |: (Punkte)
+const SCORE_REP_END_GAP = 32;  // Platz nach dem letzten Step eines Takts mit Wiederholungsende :|
+const SCORE_REP_LINE_W = 28;   // Druck: zusätzlicher Platz am Zeilenanfang für |:
 // Taktart-Zeichen (Zähler über Nenner), gleiche Darstellung wie am Zeilenanfang
 function scoreTimeSigSvg(num, den) {
   return `<svg viewBox="0 0 28 50" height="50" width="28">
@@ -9737,6 +9740,7 @@ const STEP_W    = 120; // px pro Viertelnote
     function scoreRenderVoiceOverlay(track, voiceIdx, pMap, minDurValue, tupletWidthFactor, measureMin) {   // measureMin NEU
   const voiceData = track.voices[voiceIdx].data;
   const voiceMeasures = scoreStepMeasures(track, voiceData);   // NEU
+  const vRepMarks = scoreRepeatMarks();
   const overlay = document.createElement('div');
   overlay.className = 'score-voice-overlay';
   overlay.dataset.voiceIdx = voiceIdx;
@@ -9774,6 +9778,16 @@ const factor  = DUR_MAP[s.len] / vUnit; // NEU: pro Takt
         wrap.style.marginLeft = `${SCORE_TS_GAP}px`;
         const mainBars = scoreStepMeasures(track, track.data);
         if (!mainBars.length || mainBars[mainBars.length - 1] < voiceMeasures[sIdx]) wrap.appendChild(scoreMakeTsChangeEl(vChg.num, vChg.den));
+      }
+      // gleicher Platz für :| am Ende des vorigen Takts wie in der Hauptstimme
+      if (sIdx > 0 && vRepMarks.end.has(voiceMeasures[sIdx - 1])) {
+        const prevW = overlay.lastElementChild;
+        if (prevW) prevW.style.marginRight = `${SCORE_REP_END_GAP}px`;
+      }
+      // gleicher Platz für |: wie in der Hauptstimme
+      if (vRepMarks.start.has(voiceMeasures[sIdx])) {
+        wrap.style.marginLeft = `${(parseFloat(wrap.style.marginLeft) || 0) + SCORE_REP_GAP}px`;
+        wrap.dataset.repGap = SCORE_REP_GAP;
       }
     }
     if (s.subdivision && s.subdivision > 1 && s.subNotes && s.subNotes.length) {
@@ -10364,7 +10378,7 @@ function scoreAlignFirstNotes(container) {
   if (need <= 0) return;
   const dx = need + 3;
   timelines.forEach(t => {
-    (t._scoreFirstCol?.els || []).forEach(el => { el.style.marginLeft = `${dx}px`; });
+    (t._scoreFirstCol?.els || []).forEach(el => { el.style.marginLeft = `${dx + (+el.dataset.repGap || 0)}px`; });
     t.querySelectorAll(':scope > .score-bar-line, :scope > .score-ottava').forEach(b => {
       b.style.left = `${(parseFloat(b.style.left) || 0) + dx}px`;
       if (b.dataset.x !== undefined) b.dataset.x = (parseFloat(b.dataset.x) || 0) + dx;
@@ -12499,7 +12513,7 @@ acc += stepDur;
     if (repMarks.start.has(1)) {
       const b0 = document.createElement('div');
       b0.className = 'score-bar-line rep-start-line score-rep-first';
-      b0.style.left = '0px';
+      b0.style.left = '8px';
       timeline.appendChild(b0);
     }
     track.data.forEach((s, sIdx) => {
@@ -12513,6 +12527,12 @@ acc += stepDur;
         step.style.marginLeft = `${SCORE_TS_GAP}px`;
         totalX += SCORE_TS_GAP;
         step.appendChild(scoreMakeTsChangeEl(tsChg.num, tsChg.den));
+      }
+      // Wiederholungsanfang |: → Platz für die Punkte, damit die erste Note nicht am Zeichen klebt
+      if (stepIdxInfo[sIdx]?.noteInBar === 1 && repMarks.start.has(stepIdxInfo[sIdx].measure)) {
+        step.style.marginLeft = `${(parseFloat(step.style.marginLeft) || 0) + SCORE_REP_GAP}px`;
+        step.dataset.repGap = SCORE_REP_GAP;
+        totalX += SCORE_REP_GAP;
       }
       /*const baseW = (s.len==='32n' ? 30 : DUR_MAP[s.len] * STEP_W);*/
       // Basisbreite der 64tel (kleinste Einheit) – anpassbar!
@@ -12846,6 +12866,12 @@ totalX += stepW;
         // Wiederholung: Takt endet mit 𝄇 und/oder nächster Takt beginnt mit 𝄆
         const mHere = stepIdxInfo[sIdx]?.measure;
         const rEnd = repMarks.end.has(mHere), rStart = repMarks.start.has(mHere + 1);
+        // :| → Platz vor dem Strich, damit die letzte Note nicht an den Punkten klebt
+        if (rEnd) {
+          step.style.marginRight = `${SCORE_REP_END_GAP}px`;
+          step.dataset.repEndGap = SCORE_REP_END_GAP;
+          totalX += SCORE_REP_END_GAP;
+        }
         if (rEnd && rStart) b.classList.add('rep-both');
         else if (rEnd)      b.classList.add('rep-end');
         else if (rStart)    b.classList.add('rep-start');
@@ -15486,8 +15512,10 @@ function scoreRenderPrintPagesInner() {
       const el = liveUnits[tIdx]?.querySelector(`.score-track-row .score-timeline .score-step[data-sidx="${first}"]`);
       sysPadL = Math.max(sysPadL, parseFloat(el?.dataset.padL) || 0);
     });
-    const sysReserveL = sysPadL > 0 ? sysPadL + 3 : 0;
     const repMarks = scoreRepeatMarks();
+    // Zeile beginnt mit |: → zusätzlicher Platz links für Zeichen + Punkte
+    const lineRepStart = repMarks.start.has(m + 1);
+    const sysReserveL = (sysPadL > 0 ? sysPadL + 3 : 0) + (lineRepStart ? SCORE_REP_LINE_W : 0);
     // Gemeinsamer Maßstab für ALLE Tracks dieses Systems: früher wurde jeder
     // Track einzeln auf die volle Zeilenbreite gestreckt — ein Track, der hier
     // weniger Takte hat (endet früher), wurde dadurch auseinandergezogen und
@@ -15696,16 +15724,16 @@ function scoreRenderPrintPagesInner() {
         };
         lineDiv._barXs = lineDiv._barXs || [];
         // Wiederholungs-Anfang am Zeilenbeginn
-        if (repMarks.start.has(m + 1)) {
+        if (lineRepStart) {
           const b0 = document.createElement('div');
           b0.className = 'score-print-barline rep-start-line';
-          b0.style.left = Math.max(8, reserveL - 14) + 'px';
+          b0.style.left = Math.max(8, reserveL - SCORE_REP_LINE_W + 9) + 'px';
           viewport.appendChild(b0);
         }
         measures.forEach((sIdxs, mi) => {
           const lastInBar = liveTimeline.querySelector(`.score-step[data-sidx="${sIdxs[sIdxs.length-1]}"]`);
           if (lastInBar) {
-            let barX = reserveL + ((lastInBar.offsetLeft + lastInBar.offsetWidth) - sysStartX) * scaleXFactor;
+            let barX = reserveL + ((lastInBar.offsetLeft + lastInBar.offsetWidth + (+lastInBar.dataset.repEndGap || 0)) - sysStartX) * scaleXFactor;
             // Strich am Zeilenende ans Ende des rechten Randes (hinter die letzte Note) —
             // nur wenn dieser Track bis zum Zeilenende reicht
             if (lastInBar === lastEl && measures.length === barsInLine) barX = Math.max(barX, lineTargetW - 2);
