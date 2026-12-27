@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v130-11</title>
+<title>Ensemble v130-13</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -25,6 +25,17 @@
 /*.settings-toggle:hover,.settings-toggle.open{border-color:var(--accent);color:var(--accent)}*/
 .settings-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:4px}
 .settings-title{font-size:.62rem;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:700;margin-bottom:12px}
+/* Bedienungsanleitung */
+.help-panel .help-ver{letter-spacing:.05em;color:var(--dim);font-weight:400;margin-left:8px;text-transform:none}
+.help-body{font-size:.85rem;line-height:1.5;color:var(--text);max-width:900px}
+.help-body .help-intro{color:var(--dim);margin:0 0 10px}
+.help-body details{border:1px solid var(--border);border-radius:8px;margin:0 0 8px;padding:0 12px;background:rgba(255,255,255,.02)}
+.help-body summary{cursor:pointer;padding:10px 0;font-weight:700;color:var(--accent);list-style-position:inside}
+.help-body details[open] summary{border-bottom:1px solid var(--border);margin-bottom:6px}
+.help-body ul,.help-body ol{margin:6px 0 10px;padding-left:20px}
+.help-body li{margin:3px 0}
+.help-body p{margin:6px 0}
+.help-body b{color:var(--accent2, var(--accent))}
 .settings-body{display:flex;flex-direction:column;gap:12px}
 .settings-section-lbl{font-size:.55rem;letter-spacing:.15em;color:var(--dim);text-transform:uppercase;margin-bottom:2px}
 .settings-themes{display:flex;flex-wrap:wrap;gap:8px}
@@ -2906,7 +2917,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v130-11</div>
+    <div class="splash-version">v130-13</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -2964,6 +2975,164 @@ input[type=range]::-webkit-slider-thumb {
 
             <button class="settings-reset-btn" id="settingsResetBtn">↺ Zurücksetzen</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Bedienungsanleitung (ℹ️ in der linken Leiste, unter ⚙️) -->
+      <div class="settings-panel help-panel" id="helpPanel" style="display:none">
+        <div class="settings-title">ℹ️ Bedienungsanleitung <span class="help-ver" id="helpVersion"></span></div>
+        <div class="help-body">
+          <p class="help-intro">Tippe auf ein Kapitel, um es aufzuklappen. Am PC zeigen die meisten Knöpfe außerdem einen kurzen Hinweis, wenn du mit der Maus darauf zeigst.</p>
+
+          <details open><summary>🚀 Erste Schritte</summary>
+            <ol>
+              <li><b>⚙️ Setup → 📁 Soundfonts:</b> „＋ SF2 laden“ und eine .sf2-Datei wählen. Ohne Soundfont bleibt die App stumm.</li>
+              <li><b>🎵 Layer:</b> Mit „+“ einen Layer anlegen und ihm ein Instrument (Preset) aus dem Soundfont geben.</li>
+              <li><b>🎹 Spielen:</b> Auf der Klaviatur spielen, oder im <b>🎼 Noten</b>-Reiter Noten eingeben und abspielen.</li>
+              <li><b>💾 Session speichern</b> sichert Layer, Effekte und Metronom. Die Noten speicherst du im Noten-Editor mit 💾 als JSON.</li>
+            </ol>
+            <p>Oben links: <b>📱 Quer + Voll</b> schaltet Vollbild und Querformat ein. Unten erscheint eine Meldung, falls der Browser das ablehnt.</p>
+          </details>
+
+          <details><summary>⚙️ Setup</summary>
+            <ul>
+              <li><b>📁 Soundfonts:</b> SF2-Dateien laden. Es dürfen mehrere sein.</li>
+              <li><b>💾 Session:</b> Layer-Konfiguration, Effekte und Metronom speichern und wieder laden.</li>
+              <li><b>🎹 MIDI Input:</b> USB-MIDI-Keyboard anschließen und auswählen.</li>
+              <li><b>🌐 Live Jam:</b> Gemeinsam übers Netzwerk spielen.</li>
+              <li><b>⚙️ Einstellungen:</b> Theme, Farben, Textgröße und Lesbarkeit. Auch als Datei speicherbar.</li>
+              <li><b>ℹ️ Anleitung:</b> diese Seite.</li>
+            </ul>
+          </details>
+
+          <details><summary>🎵 Layer (Instrumente)</summary>
+            <ul>
+              <li>Ein <b>Layer</b> ist ein Instrument mit eigener Lautstärke, eigenem Tastenbereich und eigenen Effekten. Die Noten-Tracks spielen jeweils auf einem Layer.</li>
+              <li>Tippe rechts auf einen Layer: Seine Details öffnen sich im Center-Menü.</li>
+              <li><b>♪ MONO</b> spielt nur die höchste gedrückte Note, <b>♩ BASS</b> nur die tiefste.</li>
+              <li><b>Tastenbereich</b> (◂ ▸, ↺) begrenzt, welche Tasten diesen Layer auslösen. So lassen sich Split-Klaviaturen bauen.</li>
+              <li><b>Quelle</b> 🖥 ⌨ 🎹 ▶ 🌐: von wo der Layer Noten annimmt (Bildschirm, PC-Tastatur, MIDI-Gerät, Player, Live Jam).</li>
+            </ul>
+          </details>
+
+          <details><summary>🎹 Spielen &amp; 🥁 Aufnahme</summary>
+            <ul>
+              <li><b>Spielen:</b> Klaviatur 1 und 2, Akkorde, Zugriegel und Drum Pads. Sie lassen sich über die linke Leiste einzeln einblenden.</li>
+              <li><b>Aufnahme:</b> Metronom (mit Tap Tempo), Beat-Sequenzer und Aufnahme. Aufnahmen kannst du als JSON speichern, laden und als MIDI oder WAV exportieren.</li>
+              <li><b>■ / Leertaste:</b> stoppt alle Töne sofort.</li>
+            </ul>
+          </details>
+
+          <details><summary>🎛 Effekte</summary>
+            <ul>
+              <li><b>🎛️ Effekte &amp; EQ</b> wirken auf den Gesamtklang. Pro Layer gibt es zusätzliche Effekte (z. B. Delay) in den Layer-Details.</li>
+              <li><b>🔊 Master:</b> Gesamtlautstärke. <b>📊 Visualizer:</b> Anzeige des Klangs.</li>
+              <li><b>🔘 Register / ⭐ Favoriten:</b> Klangeinstellungen merken und schnell wechseln.</li>
+            </ul>
+          </details>
+
+          <details><summary>🎼 Noten-Editor – Grundlagen</summary>
+            <ul>
+              <li>Jeder <b>Track</b> ist eine Notenzeile mit Schlüssel, Tonart, Taktart und Layer. <b>+Tr</b> legt einen neuen Track an.</li>
+              <li><b>Eingabeart</b> (Auswahl oben):
+                <ul>
+                  <li><b>✋ Std:</b> Step antippen, dann im Bearbeitungsfeld Tonhöhe, Notenwert usw. wählen.</li>
+                  <li><b>🎹 Klav:</b> Cursor setzen und auf der Klaviatur spielen. Jede Note wird an der Cursor-Stelle eingetragen.</li>
+                  <li><b>☝ Touch:</b> Direkt auf die Notenlinien setzen. <b>Lange drücken</b> (ca. ⅓ s) setzt eine Note, <b>kurz tippen</b> setzt den Cursor, <b>wischen</b> scrollt.</li>
+                </ul>
+              </li>
+              <li><b>Notenwert</b> (Ganze … 64tel), <b>P</b> = Pause, <b>.</b> = punktiert. Diese Werte gelten für die nächste Eingabe oder für alle markierten Steps.</li>
+              <li><b>↶ ↷</b> Rückgängig und Wiederholen (Strg+Z / Strg+Y).</li>
+              <li><b>▤</b> Kompakt-Ansicht, <b>⛶</b> Vollbild für den Editor, <b>⇆</b> alle Tracks gemeinsam scrollen.</li>
+              <li><b>VEL</b> zeigt den Velocity-Regler (Lautstärke je Note), <b>✎</b> malt Velocity während der Wiedergabe, <b>GT</b> zeigt das Gate (Notenlänge, z. B. Staccato).</li>
+            </ul>
+          </details>
+
+          <details><summary>🧩 Was ist ein Step?</summary>
+            <p>Ein Track besteht aus einer Reihe von <b>Steps</b>. Jeder Step ist genau <b>ein Zeitabschnitt</b>: eine Note, ein Akkord (mehrere Töne gleichzeitig) oder eine Pause, jeweils mit einem Notenwert. Die Steps laufen von links nach rechts nacheinander ab. Taktstriche setzt der Editor automatisch, sobald ein Takt voll ist.</p>
+            <p><b>Über jedem Step steht:</b></p>
+            <ul>
+              <li><b>☐ Kästchen:</b> antippen = Step <b>markieren</b> (mehrere möglich). Die Knöpfe der Auswahlleiste wirken dann auf alle markierten Steps.</li>
+              <li><b>100:</b> die <b>Velocity</b> (Anschlagstärke 1–127) dieses Steps. Ändern mit dem VEL-Regler.</li>
+              <li><b>3/2:</b> die <b>Position</b>: Takt 3, zweiter Step in diesem Takt. Ist die Zahl blass, ist der Step eine unsichtbare Pause (👻).</li>
+            </ul>
+            <p><b>Step antippen</b> (Eingabeart ✋ Std) macht ihn zum <b>aktiven Step</b>. Er wird blau hinterlegt, und darüber erscheint die Bearbeitungsleiste:</p>
+            <ul>
+              <li><b>1n 2n 4n 8n 16n 32n 64n:</b> Notenwert (Ganze, Halbe, Viertel …). Der aktuelle Wert ist hervorgehoben.</li>
+              <li><b>☐ P:</b> Pause statt Note. <b>☐ .</b>: punktiert (1,5-fache Länge).</li>
+              <li><b>D5 ▾:</b> Tonhöhe (Ton + Oktave, C4 = eingestrichenes c). <b>— ▾</b>: Vorzeichen nur für diese Note (♯, ♭, ♮; „—“ = wie die Tonart).</li>
+              <li><b>×</b> entfernt diesen Ton aus dem Akkord, <b>+Akk</b> fügt dem Step einen weiteren Ton hinzu (Akkord).</li>
+              <li><b>+Step danach</b> fügt hinter dem aktiven Step einen neuen ein, <b>✕</b> schließt die Bearbeitungsleiste.</li>
+            </ul>
+            <ul>
+              <li>Die <b>Breite</b> eines Steps richtet sich nach seinem Notenwert. Steps, die zur selben Zeit erklingen, stehen in allen Tracks übereinander.</li>
+              <li><b>▶✦</b> spielt ab dem aktiven Step. Im ☝ Touch-Modus setzt kurzes Tippen den aktiven Step (Cursor).</li>
+              <li>Ein <b>roter Taktstrich</b> heißt: Die Steps passen nicht in den Takt, z. B. weil eine Note über den Taktstrich reicht.</li>
+              <li>Steps löschen, kopieren oder verbinden geht über Markieren + Auswahlleiste (nächstes Kapitel).</li>
+            </ul>
+          </details>
+
+          <details><summary>✏️ Noten bearbeiten (Auswahlleiste)</summary>
+            <p>Steps antippen, um sie zu markieren. Die Knöpfe wirken dann auf die Auswahl:</p>
+            <ul>
+              <li><b>📋 / 📋p</b> kopieren und einfügen, <b>🗑</b> löschen, <b>✕</b> Auswahl aufheben.</li>
+              <li><b>🎵</b> Balken verbinden/lösen. <b>⌒</b> Haltebogen.</li>
+              <li><b>÷n</b> Auswahl zur N-tole (z. B. Triole) zusammenfassen, <b>✂</b> N-tole auflösen.</li>
+              <li><b>3/4</b> Taktart ab diesem Takt ändern (gilt für alle Tracks).</li>
+              <li><b>8va / 8vb</b> Oktavierungs-Klammer.</li>
+              <li><b>👻</b> Pause unsichtbar machen, z. B. für einen <b>Auftakt</b>. Sie wird im Druck ausgeblendet, zählt beim Abspielen aber weiter mit.</li>
+              <li><b>|:</b> und <b>:|</b> Wiederholungsanfang und -ende am Takt der Auswahl (nochmal = aufheben). Bisher nur im Notenbild; beim Abspielen werden die Wiederholungen noch nicht ausgeführt.</li>
+              <li><b>+S▸ / ◂S+</b> einen leeren Step nach bzw. vor der Auswahl einfügen.</li>
+              <li><b>Tonart, Pitch, Acc</b> (♯ ♭ ♮), <b>+ Akkord</b> fügt einen Ton zum Step hinzu.</li>
+            </ul>
+          </details>
+
+          <details><summary>🎚 Track-Kopf</summary>
+            <ul>
+              <li>Schlüssel, Tonart, Taktart (− 2 + / 4), Layer und Stimme (<b>St</b>, <b>+V</b> = weitere Stimme im selben System).</li>
+              <li><b>✎</b> Track umbenennen, <b>+Step</b> Step anhängen.</li>
+              <li><b>▶</b> nur diesen Track abspielen, <b>▶✦</b> ab Cursor, <b>■</b> stopp.</li>
+              <li><b>½↑ ½↓</b> Halbton, <b>8↑ 8↓</b> Oktave transponieren: die Auswahl, ohne Auswahl die ganze aktive Stimme (N-tolen inklusive).</li>
+              <li><b>⧉</b> Track duplizieren.</li>
+            </ul>
+          </details>
+
+          <details><summary>▶ Wiedergabe &amp; Tempo</summary>
+            <ul>
+              <li><b>▶</b> spielt alle Tracks von Anfang an, <b>▶✦</b> alle Tracks ab dem markierten Step. Alle Tracks starten dabei zur selben Zeit (Schlag), auch bei unterschiedlichen Notenwerten.</li>
+              <li><b>♩ − 120 +</b> Tempo in BPM. Es wird in der JSON mitgespeichert.</li>
+              <li>Stockt die Wiedergabe auf dem Handy, ist oft der <b>Energiesparmodus</b> schuld. Viele gleichzeitige Tracks belasten das Handy zusätzlich.</li>
+            </ul>
+          </details>
+
+          <details><summary>💾 Speichern, Laden &amp; Drucken</summary>
+            <ul>
+              <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …), <b>📂</b> lädt sie wieder.</li>
+              <li><b>🖨 Druckvorschau:</b> Seitenformat, Takte/Zeile, Abstand, Taktzahlen, Spurnamen und Klammer-Gruppen (eckig/geschweift, Taktstriche durchgehend) lassen sich unter <b>⚙ Einstellungen</b> festlegen.</li>
+              <li><b>Drucken</b> öffnet den Druckdialog (dort auch „Als PDF speichern“). Klappt das nicht sauber: über das Browser-Menü (Teilen → Drucken) direkt aus der Vorschau drucken.</li>
+              <li>Der Schlussstrich steht am Ende des längsten Tracks. Kürzere Tracks laufen leer bis dorthin.</li>
+            </ul>
+          </details>
+
+          <details><summary>📄 Noten (PDF) – Noten ins PDF schreiben</summary>
+            <ul>
+              <li>PDF öffnen, dann <b>Noten im PDF ergänzen</b>. Der Editor startet im Modus <b>✋ Blatt schieben</b>, mit zwei Fingern zoomst du.</li>
+              <li><b>Bereich aufziehen:</b> <b>Ergänzen</b> setzt Noten auf die vorhandenen Linien, <b>Ersetzen</b> deckt weiß ab und schreibt neu. Beim Arbeiten bleibt das Original durchscheinend sichtbar.</li>
+              <li><b>System-Rahmen</b> über eine Zeile (z. B. Violin- + Bass-System): Die Bereiche darin starten gemeinsam und bleiben synchron.</li>
+              <li>Werkzeuge: Note/Pause setzen, <b>Taktstrich</b>, <b>✥ Verschieben</b> (Zeichen anfassen = nur dieses Zeichen, freie Stelle = ganzer Bereich), <b>≡</b> Linien neu antippen, <b>Radierer</b>, <b>🗑</b> alle Ergänzungen löschen.</li>
+              <li>Pro Bereich Track, Schlüssel und Tonart wählen. Vorzeichen gelten bis zum Taktstrich.</li>
+              <li><b>▶ Vorhören</b> spielt nur die PDF-Noten, die Partitur bleibt unverändert. <b>→ Editor</b> übernimmt sie in den Noten-Editor, ohne vorhandene Noten zu überschreiben (sonst neuer Track).</li>
+              <li><b>Als neues PDF speichern</b>: Die Noten werden schwarz eingezeichnet. Grün = gesetzt, blau = spielt gerade (nur im Editor).</li>
+            </ul>
+          </details>
+
+          <details><summary>💡 Tipps</summary>
+            <ul>
+              <li>Die <b>Versionsnummer</b> (z. B. v130-13) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
+              <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
+            </ul>
+          </details>
         </div>
       </div>
 
@@ -21111,6 +21280,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+// Version in der Anleitung = Titel der Seite (z. B. "Ensemble v130-13")
+{
+  const v = document.getElementById('helpVersion');
+  if (v) v.textContent = (document.title.match(/v[\d-]+/) || [''])[0];
+}
 (function initPanelToggles() {
   // SETUP
   
@@ -21119,6 +21293,7 @@ document.addEventListener('DOMContentLoaded', () => {
   addPanelToggle('midiPanel',     '🎹 MIDI Input',    'midi',     false, [], '🎹');
   addPanelToggle('jamPanel',      '🌐 Live Jam',      'jam',      false, [], '🌐');
   addPanelToggle('settingsPanel', '⚙️ Einstellungen', 'settings', false, [], '⚙️');
+  addPanelToggle('helpPanel',     'ℹ️ Anleitung',     'help',     false, [], 'ℹ️');
   
   // SPIELEN
   addPanelToggle('ancKeys',       '🎹 Klaviatur 1',   'keys1',    true,  [], '🎹');
