@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v133-1</title>
+<title>Ensemble v133-7</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2259,7 +2259,12 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   .score-print-page:last-child { page-break-after:auto; } /* keine leere Extraseite am Ende */
     /* Skalierung im Druck rein per CSS aus der vorberechneten Variable (JS-unabhängig).
      !important schlägt den Inline-Transform der Bildschirm-Vorschau. */
-  .score-print-page-inner { transform: scale(var(--print-scale, 1)) !important; }
+  /* zoom statt transform: transform verkleinert nur das Bild, die Breite im
+     Layout bleibt (bei vielen Tracks sind die Zeilen breiter als das Blatt).
+     Chrome auf Android sieht diese Überbreite und verkleinert dann die GANZE
+     Seite zusätzlich auf 2/3 → Noten nur im oberen linken Teil des Blatts.
+     zoom verkleinert auch die Layout-Breite, damit passt alles aufs Blatt. */
+  .score-print-page-inner { transform: none !important; zoom: var(--print-scale, 1); }
   @page { size:var(--pg-size, A4 landscape); margin:0; }
   /* Browser lassen Hintergründe beim Drucken standardmäßig weg — die Notenlinien
      sind aber reine CSS-background-image-Verläufe. Ohne diese Erzwingung bleiben
@@ -2344,6 +2349,10 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   pointer-events: none;
   z-index: 12;
            }*/
+/* Positionsangabe ausgeblendet, weil zu eng (Taktanfänge bleiben immer) */
+.score-step-idx.score-step-idx-thin { visibility:hidden; }
+/* zu wenig Platz oben (schmaler Step): Zahl unten im Step */
+.score-step-vel.score-step-vel-low { top:auto !important; bottom:3px; font-size:12px; letter-spacing:-.5px; }
 .score-step-vel {
   position: absolute;
   top: 2px;
@@ -2379,6 +2388,13 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .score-bar-line{position:absolute;top:70px;width:2px;height:41px;background:#000;pointer-events:none;z-index:60}
 /* Bearbeitungsleiste: beschriftete Gruppen (Vorschlag, Verschieben) */
 .score-ed-group{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;padding:2px 6px 2px 4px;margin:0 3px;background:rgba(255,255,255,.03);vertical-align:middle}
+/* Track-Auswahl unter dem Schlüssel */
+.score-clef-area .score-track-pick { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); width:34px; height:28px; padding:0;
+  border:2px solid #7b4fe0; border-radius:6px; background:#fff; color:#fff; font:700 20px/1 sans-serif; cursor:pointer; z-index:5; }
+.score-clef-area .score-track-pick.on { background:#7b4fe0; }
+.score-track-unit.score-track-picked .score-clef-area { box-shadow:inset 4px 0 0 #7b4fe0; }
+.vel-pick-info { font-size:.55rem; color:#c9b6ff; text-align:center; margin-top:4px; }
+@media print { .score-track-pick { display:none !important; } }
 /* Stummer Track: Knopf rot, Notenzeile blass */
 .score-track-header .score-btn.score-mute-btn.muted { background:#ffd6dc; border-color:#d0103a; box-shadow:0 0 0 2px #d0103a; }
 .score-track-unit.score-track-muted .score-track-row { opacity:.45; }
@@ -2964,7 +2980,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v133-1</div>
+    <div class="splash-version">v133-7</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3157,6 +3173,7 @@ input[type=range]::-webkit-slider-thumb {
           <details><summary>💾 Speichern, Laden &amp; Drucken</summary>
             <ul>
               <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …), <b>📂</b> lädt sie wieder (ersetzt alles). <b>📂+</b> hängt eine JSON an: entweder <b>hinten an die vorhandenen Tracks</b> (Track 1 → Track 1 …; kürzere Tracks werden bis zum Stückende mit Pausen aufgefüllt) oder <b>als neue Tracks</b> darunter.</li>
+              <li><b>Kästchen unter dem Notenschlüssel:</b> wählt Tracks aus. Das <b>Velocity-Malen</b> (✎ bei VEL, während der Wiedergabe) wirkt dann nur auf die ausgewählten Tracks; ist keiner ausgewählt, auf alle. Die Velocity-Leiste zeigt unten „alle“ bzw. die Anzahl. Die Auswahl gilt nur bis zum Neuladen.</li>
               <li><b>🔊 / 🔇 im Track-Kopf:</b> schaltet nur diesen Track stumm – unabhängig vom Layer (andere Tracks mit demselben Klang spielen weiter). Stumme Tracks sind blass; ihr eigenes ▶ spielt sie trotzdem zum Nachhören. Wird mit dem Stück gespeichert.</li>
               <li><b>✂ Ausschneiden / Verschieben:</b> Steps markieren → <b>✂</b> → Ziel-Step antippen (gleicher oder anderer Track) → <b>📋p</b>: wird <b>hinter</b> dem angetippten Step eingefügt. <b>📋</b> kopiert, statt auszuschneiden.</li>
               <li><b>🖨 Druckvorschau:</b> Seitenformat, Takte/Zeile, Trackabstand (zwischen den Tracks eines Systems), Zeilenabstand (zwischen den Zeilen; bestimmt, wie viele Zeilen auf eine Seite passen), Taktzahlen, Spurnamen und Klammer-Gruppen (eckig/geschweift, Taktstriche durchgehend) lassen sich unter <b>⚙ Einstellungen</b> festlegen.</li>
@@ -3181,7 +3198,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v133-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v133-7) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -3795,6 +3812,7 @@ input[type=range]::-webkit-slider-thumb {
             <div class="vel-label">VEL</div>
             <div class="vel-track" id="velTrack"><div class="vel-thumb" id="velThumb"></div></div>
             <div class="vel-value" id="velValue">90</div>
+            <div class="vel-pick-info" id="velPickInfo" title="Malen wirkt auf alle Tracks — Kästchen unter dem Schlüssel wählt einzelne aus">alle</div>
           </div>
           <div class="score-content-wrap">
             <div class="score-scroll-area">
@@ -10432,6 +10450,41 @@ const SCORE_ACC_MIN_DY = 25;  // ab einer Sexte (5 Stufen) dürfen Vorzeichen ü
 // Vorzeichen, Punkt …) wandert, die Step-Box und damit Taktstriche und die
 // anderen Tracks bleiben stehen. Eine Pause, die allein einen ganzen Takt füllt,
 // steht ohne eigene Verschiebung automatisch in der Taktmitte (wie im Notensatz).
+// Oben im Step stehen Velocity-Zahl (links) und Auswahlkästchen (rechts).
+// Bei schmalen Steps (z. B. 16tel) überlappten sie mit dem Nachbar-Step →
+// dann die Zahl unten in den Step setzen.
+function scoreFixVelLabels(container) {
+  const steps = [...container.querySelectorAll('.score-step')];
+  const need = steps.map(st => {
+    const v = st.querySelector(':scope > .score-step-vel');
+    if (!v) return null;
+    v.classList.remove('score-step-vel-low');
+    return v;
+  });
+  // erst alles messen, dann schreiben (nur ein Layout-Durchgang)
+  const low = steps.map((st, i) => need[i] ? st.offsetWidth < need[i].offsetWidth + 15 + 8 : false);
+  steps.forEach((st, i) => { if (low[i]) need[i].classList.add('score-step-vel-low'); });
+  // Positionsangaben (Takt/Note) ausdünnen, wo sie sich überlappen:
+  // Taktanfänge ("12/1") bleiben immer, die übrigen nur, wenn Platz ist.
+  container.querySelectorAll('.score-track-row').forEach(row => {
+    const lbls = [...row.querySelectorAll('.score-step > .score-step-idx')];
+    lbls.forEach(l => l.classList.remove('score-step-idx-thin'));
+    const box = lbls.map(l => {
+      const r = l.getBoundingClientRect();
+      return { l, a: r.left, e: r.right, bar: /\/1$/.test(l.textContent.trim()) };
+    });
+    const GAP = 3;
+    let lastE = -Infinity;
+    box.forEach((b, i) => {
+      if (b.bar) { lastE = b.e; return; }
+      // nächster Taktanfang rechts davon (hat Vorrang)
+      let nextBar = null;
+      for (let j = i + 1; j < box.length; j++) if (box[j].bar) { nextBar = box[j]; break; }
+      const fits = b.a >= lastE + GAP && (!nextBar || b.e + GAP <= nextBar.a);
+      if (fits) lastE = b.e; else b.l.classList.add('score-step-idx-thin');
+    });
+  });
+}
 function scoreApplyStepNudges(container) {
   const units = container.querySelectorAll(':scope > .score-track-unit');
   scoreTracks.forEach((track, ti) => {
@@ -12858,6 +12911,20 @@ scoreTracks.forEach(t => {
     const clefArea = document.createElement('div');
     clefArea.className = 'score-clef-area';
     clefArea.innerHTML = (track.clef==='treble' ? svgClefT : svgClefB);
+    // Track-Auswahl (unter dem Schlüssel): bestimmt, auf welche Tracks das
+    // Velocity-Malen wirkt. Nichts ausgewählt = alle Tracks (wie bisher).
+    {
+      const picked = scoreTrackPicked(track);
+      const pk = document.createElement('button');
+      pk.className = 'score-track-pick' + (picked ? ' on' : '');
+      pk.textContent = picked ? '✓' : '';
+      pk.title = picked ? 'Track ausgewählt (Velocity-Malen wirkt hier) — antippen zum Abwählen'
+                        : 'Track auswählen (Velocity-Malen wirkt dann nur auf ausgewählte Tracks)';
+      pk.addEventListener('click', ev => { ev.stopPropagation(); scoreToggleTrackPick(tIdx); });
+      ['mousedown', 'touchstart', 'pointerdown'].forEach(t => pk.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
+      clefArea.appendChild(pk);
+      if (picked) unit.classList.add('score-track-picked');
+    }
     row.appendChild(clefArea);
 
     // Vorzeichen
@@ -13397,6 +13464,8 @@ totalX += stepW;
   try { scoreAlignFirstNotes(container); } catch (err) { console.error('Erste-Note-Abstand fehlgeschlagen', err); }
   // Feinverschiebung (◂ ▸) und mittige Ganztakt-Pausen
   try { scoreApplyStepNudges(container); } catch (err) { console.error('Feinverschiebung fehlgeschlagen', err); }
+  // Velocity-Zahl nach unten, wo der Step oben zu schmal ist (Zahl + Kästchen)
+  try { scoreFixVelLabels(container); } catch (err) { console.error('Velocity-Zahlen fehlgeschlagen', err); }
 
   // Editor wiederherstellen
   if (scoreActive) scoreRenderEditor(scoreActive.tIdx, scoreActive.sIdx);
@@ -15462,6 +15531,32 @@ function scoreGraceStepMs(s, mainMs) {
   return n ? Math.max(15, Math.min(SCORE_GRACE_MS, mainMs * 0.4 / n)) : 0;
 }
 // spielt die Vorschläge eines Steps ab jetzt (+ offsetMs)
+// ── Track-Auswahl (Kästchen unter dem Schlüssel) ─────────────
+// Nur für diese Sitzung (wird nicht gespeichert). Velocity-Malen wirkt auf die
+// ausgewählten Tracks; ist keiner ausgewählt, wie bisher auf alle.
+let scorePickedTracks = new WeakSet();
+function scoreTrackPicked(track) { return !!track && scorePickedTracks.has(track); }
+function scorePickedCount() { return scoreTracks.filter(scoreTrackPicked).length; }
+function scoreVelPaintOn(track) {
+  const n = scorePickedCount();
+  return n === 0 || scoreTrackPicked(track);
+}
+window.scoreToggleTrackPick = function(tIdx) {
+  const t = scoreTracks[tIdx];
+  if (!t) return;
+  if (scorePickedTracks.has(t)) scorePickedTracks.delete(t); else scorePickedTracks.add(t);
+  scoreRender();
+  scoreUpdateVelPickInfo();
+  const n = scorePickedCount();
+  (typeof appFlashMsg === 'function') && appFlashMsg(n ? `Velocity-Malen: ${n} Track${n > 1 ? 's' : ''} ausgewählt` : 'Velocity-Malen: alle Tracks');
+};
+function scoreUpdateVelPickInfo() {
+  const el = document.getElementById('velPickInfo');
+  if (!el) return;
+  const n = scorePickedCount();
+  el.textContent = n ? `${n} Tr.` : 'alle';
+  el.title = n ? `Malen wirkt nur auf ${n} ausgewählte${n > 1 ? '' : 'n'} Track${n > 1 ? 's' : ''} (Kästchen unter dem Schlüssel)` : 'Malen wirkt auf alle Tracks — Kästchen unter dem Schlüssel wählt einzelne aus';
+}
 // Stummer Track: still, außer er wird allein über sein eigenes ▶ gespielt
 function scoreTrackSilent(ti, track) {
   return !!(track && track.muted) && scorePlayTrackFilter !== ti;
@@ -15536,7 +15631,7 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
     }
 
     // ── Velocity-Mal-Modus ────────────────────────────────────────
-    if (typeof window._velPaintActive === 'function' && window._velPaintActive()) {
+    if (typeof window._velPaintActive === 'function' && window._velPaintActive() && ti < 1000 && scoreVelPaintOn(track)) {
       const step = track.data[sIdx];
       if (step && !step.rest) {
         const newVel = window._velSliderGet();
@@ -16311,7 +16406,7 @@ function scoreRenderPrintPagesInner() {
   pagesWrap.classList.toggle('sp-barnum-off',  scorePrintSettings.barNums === 'off');
   pagesWrap.classList.toggle('sp-hide-vel',    !scorePrintSettings.showVel);
   pagesWrap.classList.toggle('sp-hide-labels', !scorePrintSettings.showTrackLabels);
-  let page = null, pageInner = null, heightOnPage = 0;
+  let page = null, pageInner = null, heightOnPage = 0, systemsOnPage = 0;
   const newPage = () => {
     page = document.createElement('div');
     page.className = 'score-print-page';
@@ -16320,19 +16415,26 @@ function scoreRenderPrintPagesInner() {
     page.appendChild(pageInner);
     pagesWrap.appendChild(page);
     heightOnPage = 0;
+    systemsOnPage = 0;
   };
   newPage();
   // Kopfbereich (Titel usw.) über der ersten Zeile von Seite 1
   const headH = scorePrintHeadH();
+  // Passen Kopf + erstes System nicht ohne Verkleinern auf Seite 1 (z. B.
+  // Orchesterstück), bekommt der Titel eine eigene Seite; die Noten beginnen
+  // auf Seite 2 in normaler Größe. Sonst steht der Kopf über der ersten Zeile.
+  const firstSysH = (scoreTracks.length - 1) * ROW_STEP + LAST_ROW_H + TITLE_H + PAGE_TAIL;
+  const titlePage = headH > 0 && headH + firstSysH > availPageH;
   if (headH > 0) {
     const sp = document.createElement('div');
     sp.className = 'score-print-head-space';
     sp.style.height = headH + 'px';
     pageInner.appendChild(sp);
     heightOnPage += headH;
+    if (titlePage) { page.classList.add('score-print-title-page'); newPage(); }
   }
   const hd = document.getElementById('scorePrintHeadDisp');
-  if (hd) hd.textContent = headH;
+  if (hd) hd.textContent = headH + (titlePage ? ' · eigene Seite' : '');
 
   // Feste Ziel-Zeilenbreite für die Justierung — gleich für ALLE Zeilen, damit
   // jede Zeile (egal wie viele Takte sie enthält) das Notensystem gleichmäßig
@@ -16343,7 +16445,9 @@ function scoreRenderPrintPagesInner() {
   // ohnehin gleichmäßig verkleinert (--print-scale). Dann steht in der Breite
   // entsprechend mehr Platz zur Verfügung — sonst bliebe rechts die halbe
   // Seite leer und es kämen unnötig wenige Takte in eine Zeile.
-  const oneSystemH = Math.max(1, (scoreTracks.length - 1) * ROW_STEP + LAST_ROW_H + TITLE_H + PAGE_TAIL);
+  // (Kopfbereich mitrechnen, wenn er über der ersten Zeile steht — mit eigener
+  //  Titelseite entfällt er für die Notenseiten)
+  const oneSystemH = Math.max(1, firstSysH + (titlePage ? 0 : headH));
   const heightShrink = Math.min(1, availPageH / oneSystemH);
   const lineTargetW0 = Math.max(200, (fmtForPaging.w * PX_PER_MM - 44) / heightShrink - 34 - 120);
 
@@ -16470,7 +16574,10 @@ function scoreRenderPrintPagesInner() {
     // zu eng = Noten würden sich berühren (nur Vorschau-Markierung, nicht im Druck)
     const sysTooTight = sysMinScale > 0 && sysScale < sysMinScale - 1e-3;
     const systemH = (tracksInThisSystem - 1) * ROW_STEP + LAST_ROW_H + TITLE_H;
-    if (heightOnPage > 0 && heightOnPage + systemH + PAGE_TAIL > availPageH) newPage();
+    // Neue Seite nur, wenn auf dieser schon ein System steht — sonst entstand
+    // bei großem Kopfbereich (Titel) eine leere erste Seite, wenn Kopf + erstes
+    // System nicht ganz passten. Die Seite wird dann stattdessen etwas verkleinert.
+    if (systemsOnPage > 0 && heightOnPage + systemH + PAGE_TAIL > availPageH) newPage();
     const systemDiv = document.createElement('div');
     systemDiv.className = 'score-print-system' + (sysTooTight ? ' sp-too-tight' : '');
     systemDiv.dataset.m = m;
@@ -16511,6 +16618,7 @@ function scoreRenderPrintPagesInner() {
       // Schlüssel + Vorzeichen aus der Live-Timeline klonen — am Anfang jeder Zeile
       const liveRow = liveUnits[tIdx]?.querySelector('.score-track-row');
       const clefClone = liveRow?.querySelector('.score-clef-area')?.cloneNode(true);
+      clefClone?.querySelector('.score-track-pick')?.remove();
       const keyClone  = liveRow?.querySelector('.score-key-sig')?.cloneNode(true);
       if (clefClone) { clefClone.style.position = 'static'; lineDiv.appendChild(clefClone); }
       if (keyClone)  {
@@ -16814,6 +16922,7 @@ function scoreRenderPrintPagesInner() {
     systemDiv.appendChild(linesStack);
     pageInner.appendChild(systemDiv);
     heightOnPage += systemH;
+    systemsOnPage++;
   }
 
   // Seitenformat (Bildschirm-Seitenverhältnis + mm-Maße für den Druck) anwenden,
