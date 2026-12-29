@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v133-11</title>
+<title>Ensemble v134</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2394,6 +2394,18 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .score-bar-line{position:absolute;top:70px;width:2px;height:41px;background:#000;pointer-events:none;z-index:60}
 /* Bearbeitungsleiste: beschriftete Gruppen (Vorschlag, Verschieben) */
 .score-ed-group{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;padding:2px 6px 2px 4px;margin:0 3px;background:rgba(255,255,255,.03);vertical-align:middle}
+/* Schlagzeug-Track: nur die mittlere Linie */
+.score-track-drum .score-track-row, .score-track-drum .score-clef-area, .score-track-drum .score-key-sig,
+.score-track-drum .score-time-sig, .score-print-line.score-print-line-drum, .score-print-line-drum .score-clef-area,
+.score-print-line-drum .score-key-sig, .score-print-line-drum .score-time-sig {
+  background-image: linear-gradient(rgba(0,0,0,.22) 1px, transparent 1px) !important;
+  background-position: 0 90px !important; background-size: 100% 1px !important; background-repeat: repeat-x !important;
+}
+/* Klaviatur im Schlagzeug-Modus: Namen quer */
+#scoreKb.score-kb-drum .klabel-drum { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap;
+  font-size: 11px; line-height: 1; position: absolute; bottom: 6px; left: 50%; translate: -50% 0; max-height: 85%; overflow: hidden; }
+#scoreKb.score-kb-drum .key.black .klabel-drum { color: #fff; font-size: 10px; }
+#scoreKb.score-kb-drum .key-nodrum { opacity: .35; }
 /* Track-Auswahl unter dem Schlüssel */
 .score-clef-area .score-track-pick { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); width:34px; height:28px; padding:0;
   border:2px solid #7b4fe0; border-radius:6px; background:#fff; color:#fff; font:700 20px/1 sans-serif; cursor:pointer; z-index:5; }
@@ -2986,7 +2998,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v133-11</div>
+    <div class="splash-version">v134</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3180,6 +3192,7 @@ input[type=range]::-webkit-slider-thumb {
             <ul>
               <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …). Vorher wird der <b>Name</b> abgefragt: vorgeschlagen wird der zuletzt für dieses Stück benutzte Name, sonst der Titel aus der Druckvorschau („Titel verwenden“); „Datum + Uhrzeit anhängen“ ergänzt z. B. _2026-12-29_14-50. <b>📂</b> lädt sie wieder (ersetzt alles). <b>📂+</b> hängt eine JSON an: entweder <b>hinten an die vorhandenen Tracks</b> (Track 1 → Track 1 …; kürzere Tracks werden bis zum Stückende mit Pausen aufgefüllt) oder <b>als neue Tracks</b> darunter.</li>
               <li><b>Kästchen unter dem Notenschlüssel:</b> wählt Tracks aus. Das <b>Velocity-Malen</b> (✎ bei VEL, während der Wiedergabe) wirkt dann nur auf die ausgewählten Tracks; ist keiner ausgewählt, auf alle. Die Velocity-Leiste zeigt unten „alle“ bzw. die Anzahl. Die Auswahl gilt nur bis zum Neuladen.</li>
+              <li><b>🥁 Schlagzeug-Track:</b> im Track-Kopf beim Schlüssel <b>🥁</b> wählen. Der Track hat dann <b>eine Notenlinie</b>, statt Tonart wählst du das <b>Instrument</b> (Bass Drum, Snare, HiHat …, gilt für alle Schläge des Tracks) und statt Layer das <b>Drum-Kit</b> der Soundfont (Standard, Power …). Mit der Klaviatur-Eingabe stehen die Instrumentnamen quer auf den Tasten; die gedrückte Taste bestimmt das Instrument des Schlags. Am besten ein Instrument pro Track.</li>
               <li><b>Auswahl-Kästchen</b> oben rechts im Step: die Größe stellst du unter ⚙ Einstellungen → Textgröße → „Noten: Auswahl-Kästchen“ ein.</li>
               <li><b>🔊 / 🔇 im Track-Kopf:</b> schaltet nur diesen Track stumm – unabhängig vom Layer (andere Tracks mit demselben Klang spielen weiter). Stumme Tracks sind blass; ihr eigenes ▶ spielt sie trotzdem zum Nachhören. Wird mit dem Stück gespeichert.</li>
               <li><b>✂ Ausschneiden / Verschieben:</b> Steps markieren → <b>✂</b> → Ziel-Step antippen (gleicher oder anderer Track) → <b>📋p</b>: wird <b>hinter</b> dem angetippten Step eingefügt. <b>📋</b> kopiert, statt auszuschneiden.</li>
@@ -3205,7 +3218,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v133-11) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v134) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -11828,9 +11841,112 @@ window.scoreDuplicateTrack = function(tIdx) {
 // Tonhöhe verschieben um 'semis' Halbtöne (±1 chromatisch, ±12 Oktave):
 // Sind in diesem Track Noten ausgewählt → nur diese, sonst die ganze AKTIVE
 // Stimme (andere Stimmen bleiben unberührt).
+// ── Schlagzeug-Track ─────────────────────────────────────────
+// track.drum = true: eine Notenlinie, ein Instrument pro Track (track.drumNote,
+// GM-Belegung). Noten stehen intern immer auf 'B4' (= mittlere Linie), das
+// gespielte Instrument steht am Ton: n.dn (MIDI-Nummer). Klang: Drum-Kit der
+// Soundfont (track.drumKit = Preset-Index, sonst erstes Drum-Preset) auf Kanal 10.
+const GM_DRUMS = {
+  35:'Bass Drum 2', 36:'Bass Drum', 37:'Side Stick', 38:'Snare', 39:'Clap', 40:'Snare 2',
+  41:'Tom tief 2', 42:'HiHat zu', 43:'Tom tief', 44:'HiHat Pedal', 45:'Tom mittel 2', 46:'HiHat offen',
+  47:'Tom mittel', 48:'Tom hoch 2', 49:'Crash', 50:'Tom hoch', 51:'Ride', 52:'China',
+  53:'Ride Glocke', 54:'Tambourin', 55:'Splash', 56:'Kuhglocke', 57:'Crash 2', 58:'Vibraslap',
+  59:'Ride 2', 60:'Bongo hoch', 61:'Bongo tief', 62:'Conga gedämpft', 63:'Conga hoch', 64:'Conga tief',
+  65:'Timbale hoch', 66:'Timbale tief', 67:'Agogo hoch', 68:'Agogo tief', 69:'Cabasa', 70:'Maracas',
+  71:'Pfeife kurz', 72:'Pfeife lang', 73:'Guiro kurz', 74:'Guiro lang', 75:'Claves', 76:'Holzblock hoch',
+  77:'Holzblock tief', 78:'Cuica gedämpft', 79:'Cuica offen', 80:'Triangel gedämpft', 81:'Triangel offen'
+};
+const SCORE_DRUM_P = 'B4';           // Anzeige-Ton = mittlere Linie
+function scoreIsDrum(track) { return !!(track && track.drum); }
+function scoreDrumName(midi) { return GM_DRUMS[midi] || ('Drum ' + midi); }
+function scoreDrumNoteOf(track, n) { return +(n && n.dn) || +track.drumNote || 38; }
+// Drum-Kits aller geladenen Soundfonts: [{sfIdx, presetIdx, name}]
+function scoreDrumKits() {
+  const out = [];
+  (engine?.synths || []).forEach((sfObj, sfIdx) => {
+    (sfObj?.presets || []).forEach((p, presetIdx) => {
+      if (p && (p.isDrum || p.isGMGSDrum)) out.push({ sfIdx, presetIdx, name: p.name, program: p.program });
+    });
+  });
+  return out;
+}
+function scoreDrumKitOf(track) {
+  const kits = scoreDrumKits();
+  const k = track.drumKit;
+  return kits.find(x => k && x.sfIdx === k.sfIdx && x.program === k.program) || kits[0] || null;
+}
+// Einen Schlag spielen (sofort): Kanal 10 (Index 9), Kit wie im 🥁 Sequenzer
+function scoreDrumHit(track, midi, vel, durMs) {
+  if (typeof engine === 'undefined' || !engine.synths?.length) return;
+  const kit = scoreDrumKitOf(track);
+  const sfObj = engine.synths[kit ? kit.sfIdx : 0];
+  if (!sfObj || !sfObj.synth) return;
+  const syn = sfObj.synth, CH = 9;
+  const p = kit ? sfObj.presets[kit.presetIdx] : null;
+  engine.ensureCtx().then(() => {
+    try { syn.setDrums(CH, true); } catch (e) {}
+    try { if (p) syn.programChange(CH, p.program); } catch (e) {}
+    try { syn.noteOn(CH, midi, Math.max(1, Math.min(127, vel ?? 100))); } catch (e) {}
+    setTimeout(() => { try { syn.noteOff(CH, midi); } catch (e) {} }, Math.max(60, durMs || 250));
+  });
+}
+// Track zum Schlagzeug-Track machen (oder zurück)
+window.scoreSetDrum = function(tIdx, on) {
+  const t = scoreTracks[tIdx];
+  if (!t || !!t.drum === !!on) return;
+  scoreHistCommit?.();
+  scoreMigrateTrack(t);
+  if (on) {
+    t.drum = true;
+    t.clef = 'treble';
+    t.key = 'C-Dur';
+    if (!t.drumNote) t.drumNote = 38;
+    const toDrum = n => ({ p: SCORE_DRUM_P, a: null, dn: t.drumNote });
+    t.voices.forEach(v => (v.data || []).forEach(st => {
+      if (st.notes && st.notes.length) st.notes = [toDrum(st.notes[0])];
+      if (Array.isArray(st.subNotes)) st.subNotes = st.subNotes.map(sub => {
+        if (sub && Array.isArray(sub.notes)) return { ...sub, notes: sub.notes.length ? [toDrum(sub.notes[0])] : [] };
+        return sub && sub.p ? toDrum(sub) : sub;
+      });
+      delete st.grace;
+    }));
+  } else {
+    delete t.drum;
+  }
+  scoreRender();
+  scoreAutoSave();
+};
+// Instrument für den ganzen Track setzen (alle Schläge)
+window.scoreSetDrumNote = function(tIdx, midi) {
+  const t = scoreTracks[tIdx];
+  if (!t) return;
+  scoreHistCommit?.();
+  t.drumNote = midi;
+  scoreMigrateTrack(t);
+  t.voices.forEach(v => (v.data || []).forEach(st => scoreForEachPitch(st, n => { n.dn = midi; })));
+  scoreDrumHit(t, midi, 100);
+  scoreRender();
+  scoreAutoSave();
+};
+window.scoreSetDrumKit = function(tIdx, val) {
+  const t = scoreTracks[tIdx];
+  if (!t) return;
+  const [sfIdx, program] = String(val).split(':').map(Number);
+  t.drumKit = { sfIdx, program };
+  scoreDrumHit(t, scoreDrumNoteOf(t), 100);
+  scoreAutoSave();
+};
+// Track, in den die Klaviatur gerade schreibt (für Drum-Beschriftung/-Klang)
+function scoreKbTargetTrack() {
+  const cur = (typeof scoreCursor !== 'undefined' && scoreCursor) || (typeof scoreActive !== 'undefined' && scoreActive);
+  return cur ? scoreTracks[cur.tIdx] : null;
+}
+const svgClefPerc = `<svg viewBox="0 0 30 60" width="26" height="52" style="margin-top:4px"><rect x="8" y="0" width="5" height="40" fill="#000"/><rect x="18" y="0" width="5" height="40" fill="#000"/></svg>`;
+
 window.scoreShiftPitch = function(tIdx, semis) {
   const track = scoreTracks[tIdx];
   if (!track) return;
+  if (scoreIsDrum(track)) return;   // Schlagzeug: keine Tonhöhen
   const prefix = `${tIdx}_`;
   const selIdx = [...scoreSelection].filter(k => k.startsWith(prefix)).map(k => +k.slice(prefix.length));
   const steps = selIdx.length ? selIdx.map(i => track.data[i]).filter(Boolean) : track.data;
@@ -11866,6 +11982,7 @@ async function forceAppFullscreenLandscape() {
       }
 window.scoreChangeKey = async function(tIdx, newKey, selectEl) {
   const track  = scoreTracks[tIdx];
+  if (scoreIsDrum(track)) return;
   const oldKey = track.key ?? 'C-Dur';
   if (oldKey === newKey) return;
 
@@ -12787,7 +12904,7 @@ scoreTracks.forEach(t => {
 
     // ---- Track-Unit (enthält Header + Notensystem) ----
     const unit = document.createElement('div');
-    unit.className = 'score-track-unit' + (track.muted ? ' score-track-muted' : '');
+    unit.className = 'score-track-unit' + (track.muted ? ' score-track-muted' : '') + (track.drum ? ' score-track-drum' : '');
 
     // ---- HEADER (nicht skaliert) ----
     const hdr = document.createElement('div');
@@ -12802,10 +12919,16 @@ scoreTracks.forEach(t => {
     const clefSel = document.createElement('select');
     clefSel.style.cssText = 'font-size:.6rem;padding:1px 4px;max-width:70px';
     clefSel.innerHTML = `
-      <option value="treble" ${track.clef==='treble'?'selected':''}>𝄞</option>
-      <option value="bass"   ${track.clef==='bass'?'selected':''}>𝄢</option>
+      <option value="treble" ${!track.drum && track.clef==='treble'?'selected':''}>𝄞</option>
+      <option value="bass"   ${!track.drum && track.clef==='bass'?'selected':''}>𝄢</option>
+      <option value="perc"   ${track.drum?'selected':''}>🥁</option>
     `;
-    clefSel.onchange = () => { track.clef = clefSel.value; scoreRender(); };
+    clefSel.title = 'Schlüssel — 🥁 = Schlagzeug-Track (eine Linie, ein Instrument)';
+    clefSel.onchange = () => {
+      if (clefSel.value === 'perc') { scoreSetDrum(tIdx, true); return; }
+      if (track.drum) scoreSetDrum(tIdx, false);
+      track.clef = clefSel.value; scoreRender();
+    };
 
     // Key
     const keySel = document.createElement('select');
@@ -12815,6 +12938,24 @@ scoreTracks.forEach(t => {
     ).join('');
     keySel.innerHTML = keyOpts;
     keySel.onchange = () => scoreChangeKey(tIdx, keySel.value, keySel);
+    // Schlagzeug: statt Tonart das Instrument, statt Layer das Drum-Kit
+    let drumSel = null, kitSel = null;
+    if (track.drum) {
+      drumSel = document.createElement('select');
+      drumSel.style.cssText = 'font-size:.6rem;padding:1px 4px;max-width:110px';
+      drumSel.title = 'Instrument dieses Schlagzeug-Tracks (gilt für alle Schläge)';
+      drumSel.innerHTML = Object.entries(GM_DRUMS).map(([m, n]) =>
+        `<option value="${m}" ${+m === +(track.drumNote || 38) ? 'selected' : ''}>${n}</option>`).join('');
+      drumSel.onchange = () => scoreSetDrumNote(tIdx, +drumSel.value);
+      kitSel = document.createElement('select');
+      kitSel.style.cssText = 'font-size:.6rem;padding:1px 4px;max-width:110px';
+      kitSel.title = 'Drum-Kit der Soundfont';
+      const kits = scoreDrumKits(), curKit = scoreDrumKitOf(track);
+      kitSel.innerHTML = kits.length
+        ? kits.map(k => `<option value="${k.sfIdx}:${k.program}" ${curKit && k.sfIdx === curKit.sfIdx && k.program === curKit.program ? 'selected' : ''}>${k.name}</option>`).join('')
+        : '<option>— kein Drum-Kit —</option>';
+      kitSel.onchange = () => scoreSetDrumKit(tIdx, kitSel.value);
+    }
 
     // Taktart
     const tsGroup = document.createElement('span');
@@ -12896,9 +13037,10 @@ scoreTracks.forEach(t => {
     );
 */
     [
-  trackLabel, clefSel, keySel, tsGroup, layerSel, voiceSel,
+  trackLabel, clefSel, track.drum ? drumSel : keySel, tsGroup, track.drum ? kitSel : layerSel, voiceSel,
   addVoiceBtn, renameVoiceBtn, delVoiceBtn, addStepBtn,
-  muteBtn, playBtn, playCursorBtn,stopTrackBtn, semiUpBtn, semiDownBtn, octUpBtn, octDownBtn, dupBtn, delTrackBtn
+  muteBtn, playBtn, playCursorBtn,stopTrackBtn,
+  ...(track.drum ? [] : [semiUpBtn, semiDownBtn, octUpBtn, octDownBtn]), dupBtn, delTrackBtn
 ].filter(Boolean).forEach(el => hdr.appendChild(el));
     // Editor-Inline-Container (für Step-Bearbeitung, wird bei Klick eingeblendet)
     const editorContainer = document.createElement('div');
@@ -12929,7 +13071,7 @@ scoreTracks.forEach(t => {
     // Schlüssel
     const clefArea = document.createElement('div');
     clefArea.className = 'score-clef-area';
-    clefArea.innerHTML = (track.clef==='treble' ? svgClefT : svgClefB);
+    clefArea.innerHTML = track.drum ? svgClefPerc : (track.clef==='treble' ? svgClefT : svgClefB);
     // Track-Auswahl (unter dem Schlüssel): bestimmt, auf welche Tracks das
     // Velocity-Malen wirkt. Nichts ausgewählt = alle Tracks (wie bisher).
     {
@@ -12983,7 +13125,9 @@ scoreTracks.forEach(t => {
       const _wmPreset   = _wmSf?.presets[_wmLayer.presetIdx]?.name ?? '—';
       const wm = document.createElement('div');
       wm.className = 'score-layer-watermark';
-      wm.textContent = `T${tIdx+1} · L${_wmLayerIdx+1} · ${_wmPreset}`;
+      wm.textContent = track.drum
+        ? `T${tIdx+1} · 🥁 · ${scoreDrumName(+track.drumNote || 38)}`
+        : `T${tIdx+1} · L${_wmLayerIdx+1} · ${_wmPreset}`;
       clefArea.appendChild(wm);
       //row.appendChild(wm);
     }
@@ -14616,7 +14760,25 @@ function scoreRenderEditor(tIdx, sIdx) {
   container.appendChild(dotLabel);
 
   // Tonhöhe + Vorzeichen für jeden Akkord-Ton
-  if (!s.rest) {
+  if (!s.rest && scoreTracks[tIdx]?.drum) {
+    // Schlagzeug-Track: statt Tonhöhe das Instrument dieses Schlags
+    const dTr = scoreTracks[tIdx];
+    s.notes.forEach(n => {
+      const dSel = document.createElement('select');
+      dSel.style.cssText = 'font-size:.55rem;max-width:110px;padding:0 2px';
+      dSel.title = 'Instrument dieses Schlags';
+      const cur = scoreDrumNoteOf(dTr, n);
+      dSel.innerHTML = Object.entries(GM_DRUMS).map(([m, nm]) =>
+        `<option value="${m}" ${+m === cur ? 'selected' : ''}>${nm}</option>`).join('');
+      dSel.onchange = () => {
+        n.dn = +dSel.value; n.p = SCORE_DRUM_P; n.a = null;
+        scoreDrumHit(dTr, n.dn, s.vel ?? 100);
+        scoreActive = {tIdx, sIdx};
+        scoreRender();
+      };
+      container.append(dSel);
+    });
+  } else if (!s.rest) {
     s.notes.forEach((n, nIdx) => {
       // Pitch-Dropdown (nur In-Key-Töne anzeigen)
       const pitchSel = document.createElement('select');
@@ -14805,6 +14967,13 @@ function scoreRenderEditor(tIdx, sIdx) {
     scoreRender();
   };
   container.appendChild(closeBtn);
+  // Schlagzeug-Track: Akkord-Töne und Vorschläge ergeben hier keinen Sinn
+  if (scoreTracks[tIdx]?.drum) {
+    [...container.children].forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (/^\+\s*Akk/.test(t) || /Vorschlag/i.test(t)) el.remove();
+    });
+  }
   // gemerkte Scrollposition wiederherstellen (sofort und nach dem Layout)
   if (keepX) {
     container.scrollLeft = keepX;
@@ -14942,8 +15111,9 @@ function scoreKbNoteInput(noteName) {
   const { p, a } = midiToNoteInKey(midi, track.key ?? 'C-Dur', track.clef ?? 'treble');
 
   // Neuen Step an Cursor-Position einfügen
+  // (Schlagzeug-Track: Schlag auf der Linie, Instrument = gedrückte Taste)
   const newStep = {
-    notes: [{p, a}],
+    notes: track.drum ? [{ p: SCORE_DRUM_P, a: null, dn: midi }] : [{p, a}],
     len:  scoreTool.len,
     rest: false,
     dot:  scoreTool.dot,
@@ -15676,8 +15846,25 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
     if (s && s.subdivision && s.subdivision > 1) dur *= 2;
     const thisDurMs = Math.round(dur * msPerBeat);
 
+    // ── Schlagzeug-Track: Schläge auf Kanal 10 ───────────────────
+    if (s && !s.rest && track.drum && !scoreTrackSilent(ti, track) && typeof engine !== 'undefined' && engine.synths.length) {
+      const dVel = s.vel ?? 110;
+      if (s.subdivision && s.subdivision > 1 && s.subNotes && s.subNotes.length) {
+        const subMs = thisDurMs / s.subdivision;
+        s.subNotes.forEach((sub, i) => {
+          const nts = scoreSubNotesOf(sub);
+          if (!nts.length) return;
+          scoreSetTimeout(() => {
+            if (scorePlayTimer === null || runId !== scorePlayRunId) return;
+            nts.forEach(n => scoreDrumHit(track, scoreDrumNoteOf(track, n), dVel, subMs));
+          }, i * subMs);
+        });
+      } else {
+        (s.notes || []).forEach(n => scoreDrumHit(track, scoreDrumNoteOf(track, n), dVel, thisDurMs));
+      }
+    }
     // ── Note(n) spielen ──────────────────────────────────────────
-    if (s && !s.rest && !scoreTrackSilent(ti, track) && typeof engine !== 'undefined' && engine.synths.length) {
+    if (s && !s.rest && !track.drum && !scoreTrackSilent(ti, track) && typeof engine !== 'undefined' && engine.synths.length) {
       const lIdx  = track.layerIdx ?? 0;
       const layer = (typeof layers !== 'undefined') ? layers[lIdx] : null;
       const sfIdx = layer ? (layer.sfIdx     ?? 0) : 0;
@@ -16702,11 +16889,11 @@ function scoreRenderPrintPagesInner() {
       if (!measures.length) return; // dieser Track hat an der Stelle keine Takte mehr
 
       const lineDiv = document.createElement('div');
-      lineDiv.className = 'score-print-line';
-      // 5 Notenlinien als Vektor-Linien (siehe CSS .score-print-staff)
+      lineDiv.className = 'score-print-line' + (track.drum ? ' score-print-line-drum' : '');
+      // 5 Notenlinien als Vektor-Linien (siehe CSS .score-print-staff); Schlagzeug: eine
       lineDiv.insertAdjacentHTML('afterbegin',
         '<svg class="score-print-staff" width="100%" height="180" aria-hidden="true">' +
-        [70, 80, 90, 100, 110].map(y => `<line x1="0" x2="100%" y1="${y + 0.5}" y2="${y + 0.5}"/>`).join('') +
+        (track.drum ? [90] : [70, 80, 90, 100, 110]).map(y => `<line x1="0" x2="100%" y1="${y + 0.5}" y2="${y + 0.5}"/>`).join('') +
         '</svg>');
       lineDiv.dataset.trackIdx = tIdx;
       // "Abstand": nächste Zeile rückt um ROW_STEP statt 180px weiter (bei der
@@ -17331,12 +17518,16 @@ function buildScorePiano() {
   const kb = document.getElementById('scoreKb');
   if (!kb) return;
   kb.innerHTML = '';
+  const drumMode = !!(scoreKbInput && scoreKbTargetTrack()?.drum);
+  kb.dataset.drum = drumMode ? '1' : '';
+  kb.classList.toggle('score-kb-drum', drumMode);
 
   // Identische Maße wie buildKb()
   const kw = window.innerWidth < 500 ? 36 : 42;
   const bw = window.innerWidth < 500 ? 22 : 26;
-  const startOct = Math.max(0, scorePianoOct - 1);
-  const endOct   = Math.min(8, scorePianoOct + 1);
+  // Schlagzeug: ganzer GM-Bereich (Bass Drum C2 … Triangel A5), unabhängig von der Oktave
+  const startOct = drumMode ? 2 : Math.max(0, scorePianoOct - 1);
+  const endOct   = drumMode ? 5 : Math.min(8, scorePianoOct + 1);
   let wx = 0;
 
   for (let oct = startOct; oct <= endOct; oct++) {
@@ -17360,6 +17551,13 @@ function buildScorePiano() {
         lbl.textContent = NOTES[n] + oct;
         wx += kw;
       }
+      // Schlagzeug-Track aktiv: Instrumentname quer auf die Taste
+      if (drumMode) {
+        const dn = GM_DRUMS[midi];
+        lbl.textContent = dn || '';
+        lbl.classList.add('klabel-drum');
+        if (!dn) k.classList.add('key-nodrum');
+      }
       k.appendChild(lbl);
       kb.appendChild(k);
     }
@@ -17367,13 +17565,19 @@ function buildScorePiano() {
   kb.style.width = wx + 'px';
 
   // Events — identisch zu buildKb() + Score-Eingabe-Hook
+  // (Schlagzeug-Track: Drum-Klang statt Layer-Klang)
+  const playKey = (midi, vel) => {
+    const dt = drumMode ? scoreKbTargetTrack() : null;
+    if (dt && dt.drum) { scoreDrumHit(dt, midi, vel); return; }
+    if (typeof playMidi === 'function') playMidi(midi, vel, null, 'screen');
+  };
   kb.querySelectorAll('.key').forEach(k => {
     const midi = parseInt(k.dataset.midi);
     const note = k.dataset.note;
     k.addEventListener('mousedown', e => {
       e.preventDefault();
       k.classList.add('active');
-      if (typeof playMidi === 'function') playMidi(midi, 90, null, 'screen');
+      playKey(midi, 90);
       if (scoreKbInput && scoreKbNoteInput(note)) {
         setTimeout(() => { if (typeof stopMidi === 'function') stopMidi(midi); }, 220);
         return;
@@ -17392,7 +17596,7 @@ function buildScorePiano() {
       k.classList.add('active');
       const t=e.touches[0],r=k.getBoundingClientRect();
       const vel = ((t.clientY-r.top)/Math.max(1,r.height)) < 0.5 ? 80 : 110;
-      if (typeof playMidi === 'function') playMidi(midi, vel, null, 'screen');
+      playKey(midi, vel);
       if (scoreKbInput && scoreKbNoteInput(note)) {
         setTimeout(() => { if (typeof stopMidi === 'function') stopMidi(midi); }, 220);
         return;
@@ -17413,6 +17617,9 @@ function buildScorePiano() {
 function scorePianoHighlightNext() {
   const kb = document.getElementById('scoreKb');
   if (!kb) return;
+  // Wechsel zwischen normalem und Schlagzeug-Track → Klaviatur neu beschriften
+  const wantDrum = !!(scoreKbInput && scoreKbTargetTrack()?.drum);
+  if (wantDrum !== (kb.dataset.drum === '1')) { buildScorePiano(); return; }
   kb.querySelectorAll('.key').forEach(k => k.classList.remove('score-target'));
   if (!scoreKbInput) return;
   // Highlight: Ton des Steps AM Cursor (falls vorhanden)
