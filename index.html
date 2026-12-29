@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v133-7</title>
+<title>Ensemble v133-11</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
 <style>
 :root {
+  --score-selbox: 24px; /* Auswahl-Kästchen im Noteneditor (Einstellungen → Textgröße) */
   --bg:#0b0b10; --panel:#10101a; --panel2:#14141f; --border:#1f1f35;
   --accent:#00e5ff; --accent2:#ff4060; --accent3:#9b7fe8;
   --sel-purple:#7b4fe0; /* Auswahlrahmen auf weißen Knöpfen (Noteneditor) */
@@ -2299,18 +2300,21 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
   width: 32px; height: 20px; overflow: visible;
   pointer-events: none; z-index: 5;
 }
+/* Größe über --score-selbox (⚙ Einstellungen). Unsichtbarer Rand vergrößert
+   die Tippfläche zusätzlich um 4 px rundum. */
 .score-step-selbox {
-  position: absolute; top: 2px; right: 2px; width: 15px; height: 15px;
+  position: absolute; top: 2px; right: 2px; width: var(--score-selbox, 24px); height: var(--score-selbox, 24px);
   border: 1.5px solid var(--accent3); border-radius: 3px; background: transparent;
   cursor: pointer; z-index: 10; box-sizing: border-box;
 }
+.score-step-selbox::before { content:''; position:absolute; inset:-4px; }
 .score-step-selbox.checked { background: var(--accent3); }
 .score-step-selbox.checked::after {
-  content: '✓'; position: absolute; top: -1px; left: 1px;
-  font-size: 10px; color: #fff; line-height: 12px;
+  content: '✓'; position: absolute; inset: 0; text-align: center;
+  font-size: calc(var(--score-selbox, 24px) * .75); color: #fff; line-height: calc(var(--score-selbox, 24px) - 3px);
 }
 .score-step-idx {
-  position: absolute; top: 16px; left: 2px; font-size: 14px;
+  position: absolute; top: calc(var(--score-selbox, 24px) + 4px); left: 2px; font-size: 14px;
   font-family: 'Share Tech Mono', monospace; color: var(--dim);
   pointer-events: none; white-space: nowrap; z-index: 10; line-height: 1;
 }
@@ -2351,11 +2355,13 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
            }*/
 /* Positionsangabe ausgeblendet, weil zu eng (Taktanfänge bleiben immer) */
 .score-step-idx.score-step-idx-thin { visibility:hidden; }
-/* zu wenig Platz oben (schmaler Step): Zahl unten im Step */
-.score-step-vel.score-step-vel-low { top:auto !important; bottom:3px; font-size:12px; letter-spacing:-.5px; }
+/* schmaler Step: Zahl etwas kleiner, damit sie nicht an den Nachbarn stößt */
+.score-step-vel.score-step-vel-low { font-size:12px; letter-spacing:-.5px; }
+/* Velocity-Zahl grundsätzlich unten im Step (oben ist das Auswahlkästchen) */
 .score-step-vel {
   position: absolute;
-  top: 2px;
+  top: auto;
+  bottom: 3px;
   left: 2px;
   transform: translateX(-10%);
   font-size: 14px;
@@ -2980,7 +2986,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v133-7</div>
+    <div class="splash-version">v133-11</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3172,8 +3178,9 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💾 Speichern, Laden &amp; Drucken</summary>
             <ul>
-              <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …), <b>📂</b> lädt sie wieder (ersetzt alles). <b>📂+</b> hängt eine JSON an: entweder <b>hinten an die vorhandenen Tracks</b> (Track 1 → Track 1 …; kürzere Tracks werden bis zum Stückende mit Pausen aufgefüllt) oder <b>als neue Tracks</b> darunter.</li>
+              <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …). Vorher wird der <b>Name</b> abgefragt: vorgeschlagen wird der zuletzt für dieses Stück benutzte Name, sonst der Titel aus der Druckvorschau („Titel verwenden“); „Datum + Uhrzeit anhängen“ ergänzt z. B. _2026-12-29_14-50. <b>📂</b> lädt sie wieder (ersetzt alles). <b>📂+</b> hängt eine JSON an: entweder <b>hinten an die vorhandenen Tracks</b> (Track 1 → Track 1 …; kürzere Tracks werden bis zum Stückende mit Pausen aufgefüllt) oder <b>als neue Tracks</b> darunter.</li>
               <li><b>Kästchen unter dem Notenschlüssel:</b> wählt Tracks aus. Das <b>Velocity-Malen</b> (✎ bei VEL, während der Wiedergabe) wirkt dann nur auf die ausgewählten Tracks; ist keiner ausgewählt, auf alle. Die Velocity-Leiste zeigt unten „alle“ bzw. die Anzahl. Die Auswahl gilt nur bis zum Neuladen.</li>
+              <li><b>Auswahl-Kästchen</b> oben rechts im Step: die Größe stellst du unter ⚙ Einstellungen → Textgröße → „Noten: Auswahl-Kästchen“ ein.</li>
               <li><b>🔊 / 🔇 im Track-Kopf:</b> schaltet nur diesen Track stumm – unabhängig vom Layer (andere Tracks mit demselben Klang spielen weiter). Stumme Tracks sind blass; ihr eigenes ▶ spielt sie trotzdem zum Nachhören. Wird mit dem Stück gespeichert.</li>
               <li><b>✂ Ausschneiden / Verschieben:</b> Steps markieren → <b>✂</b> → Ziel-Step antippen (gleicher oder anderer Track) → <b>📋p</b>: wird <b>hinter</b> dem angetippten Step eingefügt. <b>📋</b> kopiert, statt auszuschneiden.</li>
               <li><b>🖨 Druckvorschau:</b> Seitenformat, Takte/Zeile, Trackabstand (zwischen den Tracks eines Systems), Zeilenabstand (zwischen den Zeilen; bestimmt, wie viele Zeilen auf eine Seite passen), Taktzahlen, Spurnamen und Klammer-Gruppen (eckig/geschweift, Taktstriche durchgehend) lassen sich unter <b>⚙ Einstellungen</b> festlegen.</li>
@@ -3198,7 +3205,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v133-7) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v133-11) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -3738,7 +3745,7 @@ input[type=range]::-webkit-slider-thumb {
           <button class="score-btn active" id="scorePlayBtn"       onclick="scoreStartPlay(null,0)"   title="Alle Tracks von Anfang">▶</button>
           <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶✦</button>
           <button class="score-btn"        id="scoreStopBtn"       onclick="scoreStopPlay()"          title="Stop" style="display:none">■</button>
-          <button class="score-btn" onclick="scoreExportJSON()" title="Als JSON speichern">💾</button>
+          <button class="score-btn" onclick="scoreSaveAsk()" title="Als JSON speichern (Name abfragen)">💾</button>
           <button class="score-btn" onclick="scoreImportJSON()" title="JSON laden">📂</button>
           <button class="score-btn" onclick="scoreAppendJSON()" title="JSON anhängen: Noten hinten an die vorhandenen Tracks anfügen oder als neue Tracks dazunehmen">📂+</button>
           <input type="file" id="scoreAppendInput" accept=".json" style="display:none">
@@ -7505,6 +7512,7 @@ const SIZE_DEFS = [
   { key:'--ui-base-size', label:'Basis-Schrift',  min:10, max:18, def:14, unit:'px', apply: v => applyCustomProp('--ui-base-size',  v+'px') },
   { key:'--ui-label-size',label:'Label-Schrift',  min:8,  max:14, def:10, unit:'px', apply: v => applyCustomProp('--ui-label-size', v+'px') },
   { key:'--ui-mono-size', label:'Mono-Schrift',   min:9,  max:16, def:11, unit:'px', apply: v => applyCustomProp('--ui-mono-size',  v+'px') },
+  { key:'--score-selbox', label:'Noten: Auswahl-Kästchen', min:14, max:44, def:24, unit:'px', apply: v => applyCustomProp('--score-selbox', v+'px') },
 ];
 
 function applyCustomProp(k, v) { document.documentElement.style.setProperty(k, v); }
@@ -10464,6 +10472,17 @@ function scoreFixVelLabels(container) {
   // erst alles messen, dann schreiben (nur ein Layout-Durchgang)
   const low = steps.map((st, i) => need[i] ? st.offsetWidth < need[i].offsetWidth + 15 + 8 : false);
   steps.forEach((st, i) => { if (low[i]) need[i].classList.add('score-step-vel-low'); });
+  // Auswahl-Kästchen: eingestellte Größe, aber nie breiter als der Step
+  // (sonst überdecken sich bei 64teln die Kästchen der Nachbarn)
+  const boxSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--score-selbox')) || 24;
+  const sbs = steps.map(st => st.querySelector(':scope > .score-step-selbox'));
+  const sbW = steps.map((st, i) => sbs[i] ? st.offsetWidth : 0);
+  sbs.forEach((sb, i) => {
+    if (!sb) return;
+    const fit = Math.max(12, Math.floor(sbW[i] - 4));
+    if (fit < boxSize) { sb.style.width = sb.style.height = fit + 'px'; sb.style.setProperty('--score-selbox', fit + 'px'); }
+    else { sb.style.width = sb.style.height = ''; sb.style.removeProperty('--score-selbox'); }
+  });
   // Positionsangaben (Takt/Note) ausdünnen, wo sie sich überlappen:
   // Taktanfänge ("12/1") bleiben immer, die übrigen nur, wenn Platz ist.
   container.querySelectorAll('.score-track-row').forEach(row => {
@@ -15922,7 +15941,87 @@ document.addEventListener('keydown', e => {
   else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); scoreRedo(); }
 });
 
-window.scoreExportJSON = function() {
+// ── Speichern mit Namen ───────────────────────────────────────
+// 💾 fragt den Dateinamen ab. Vorschlag: zuletzt für dieses Stück benutzter
+// Name (steht in der JSON, Track 1 → saveName) → sonst Titel aus der
+// Druckvorschau → sonst "noten". Optional Datum + Uhrzeit anhängen.
+function scoreSaveTitle() {
+  // Seiten zählen ab 1 (printTexts.page = 1 ist die erste Seite)
+  const t = (scoreTracks[0]?.printTexts || []).filter(x => x && (+x.page || 1) === 1 && String(x.text || '').trim());
+  if (!t.length) return '';
+  // größter Text auf Seite 1 = Titel
+  t.sort((a, b) => (b.size || 0) - (a.size || 0));
+  const d = document.createElement('div');
+  d.innerHTML = String(t[0].text).replace(/<br\s*\/?>/gi, ' ');
+  return d.textContent.replace(/\s+/g, ' ').trim();
+}
+function scoreSafeFileName(n) {
+  return String(n || '').replace(/[\\/:*?"<>|#&%'`´^~{}\[\]$!@+=;,()]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+function scoreStamp() {
+  const d = new Date(), z = v => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`;
+}
+window.scoreSaveAsk = function() {
+  const old = document.getElementById('scoreSaveDlg');
+  if (old) old.remove();
+  let opt = {};
+  try { opt = JSON.parse(localStorage.getItem('ensembleSaveOpt') || '{}'); } catch (e) {}
+  const title = scoreSaveTitle();
+  const useTitle0 = opt.useTitle !== false && !!title && !scoreTracks[0]?.saveName;
+  const stamp0 = opt.stamp !== false;
+  const base0 = scoreTracks[0]?.saveName || title || 'noten';
+  const dlg = document.createElement('div');
+  dlg.id = 'scoreSaveDlg';
+  dlg.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+  dlg.innerHTML = `<div style="background:#141a26;border:2px solid #7b4fe0;border-radius:12px;padding:18px;max-width:520px;width:100%;color:#fff;font-family:sans-serif;font-size:17px;line-height:1.4">
+    <div style="font-weight:700;margin-bottom:10px">💾 Noten speichern</div>
+    <label style="font-size:14px;color:#ccd">Name</label>
+    <input id="scoreSaveName" type="text" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px;font-size:18px;border-radius:8px;border:1px solid #4a5570;background:#0d111a;color:#fff">
+    ${title ? `<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><input id="scoreSaveUseTitle" type="checkbox" style="width:22px;height:22px"> Titel verwenden („${title.replace(/[<>&]/g, '')}“)</label>` : ''}
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input id="scoreSaveStamp" type="checkbox" style="width:22px;height:22px"> Datum + Uhrzeit anhängen</label>
+    <div style="font-size:14px;color:#aab;margin-bottom:14px">Datei: <b id="scoreSavePreview" style="color:#c9b6ff;word-break:break-all"></b></div>
+    <div style="display:flex;gap:8px">
+      <button data-a="save" style="flex:2;padding:12px;border-radius:8px;border:1px solid #7b4fe0;background:#7b4fe0;color:#fff;font-size:17px;font-weight:700">Speichern</button>
+      <button data-a="" style="flex:1;padding:12px;border-radius:8px;border:1px solid #4a5570;background:transparent;color:#ccd;font-size:16px">Abbrechen</button>
+    </div>
+  </div>`;
+  document.body.appendChild(dlg);
+  const inp = dlg.querySelector('#scoreSaveName');
+  const cbT = dlg.querySelector('#scoreSaveUseTitle');
+  const cbS = dlg.querySelector('#scoreSaveStamp');
+  const prev = dlg.querySelector('#scoreSavePreview');
+  inp.value = useTitle0 ? title : base0;
+  if (cbT) cbT.checked = useTitle0;
+  cbS.checked = stamp0;
+  const fileName = () => {
+    const base = scoreSafeFileName(inp.value) || 'noten';
+    return base + (cbS.checked ? '_' + scoreStamp() : '') + '.json';
+  };
+  const upd = () => { prev.textContent = fileName(); };
+  inp.addEventListener('input', () => { if (cbT && inp.value !== title) cbT.checked = false; upd(); });
+  cbT?.addEventListener('change', () => { if (cbT.checked) inp.value = title; upd(); });
+  cbS.addEventListener('change', upd);
+  // Tasten nicht an die App weitergeben (Leertaste = Panik-Stopp usw.)
+  inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') doSave(); if (ev.key === 'Escape') dlg.remove(); });
+  upd();
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  function doSave() {
+    const base = scoreSafeFileName(inp.value) || 'noten';
+    try { localStorage.setItem('ensembleSaveOpt', JSON.stringify({ useTitle: cbT ? cbT.checked : opt.useTitle, stamp: cbS.checked })); } catch (e) {}
+    if (scoreTracks[0]) { scoreTracks[0].saveName = base; scoreAutoSave(); }
+    const fn = fileName();
+    dlg.remove();
+    scoreExportJSON(fn);
+    (typeof appFlashMsg === 'function') && appFlashMsg('Gespeichert: ' + fn);
+  }
+  dlg.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) { if (ev.target === dlg) dlg.remove(); return; }
+    if (b.dataset.a === 'save') doSave(); else dlg.remove();
+  });
+};
+window.scoreExportJSON = function(fileName) {
   // NEU: Layer-Name zusätzlich zum Index mitschreiben. Reine Info für den Export,
   // der Import nutzt weiterhin layerIdx.
   const out = scoreTracks.map(t => {
@@ -15936,7 +16035,7 @@ window.scoreExportJSON = function() {
   const blob = new Blob([JSON.stringify(out, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'noten_' + new Date().toISOString().slice(0,10) + '.json';
+  a.download = (typeof fileName === 'string' && fileName) ? fileName : ('noten_' + scoreStamp() + '.json');
   a.click(); URL.revokeObjectURL(a.href);
 };
 window.scoreImportJSON = function() {
