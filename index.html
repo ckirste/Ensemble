@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v134-1</title>
+<title>Ensemble v134-2</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2998,7 +2998,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v134-1</div>
+    <div class="splash-version">v134-2</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3192,7 +3192,7 @@ input[type=range]::-webkit-slider-thumb {
             <ul>
               <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …). Vorher wird der <b>Name</b> abgefragt: vorgeschlagen wird der zuletzt für dieses Stück benutzte Name, sonst der Titel aus der Druckvorschau („Titel verwenden“); „Datum + Uhrzeit anhängen“ ergänzt z. B. _2026-12-29_14-50. <b>📂</b> lädt sie wieder (ersetzt alles). <b>📂+</b> hängt eine JSON an: entweder <b>hinten an die vorhandenen Tracks</b> (Track 1 → Track 1 …; kürzere Tracks werden bis zum Stückende mit Pausen aufgefüllt) oder <b>als neue Tracks</b> darunter.</li>
               <li><b>Kästchen unter dem Notenschlüssel:</b> wählt Tracks aus. Das <b>Velocity-Malen</b> (✎ bei VEL, während der Wiedergabe) wirkt dann nur auf die ausgewählten Tracks; ist keiner ausgewählt, auf alle. Die Velocity-Leiste zeigt unten „alle“ bzw. die Anzahl. Die Auswahl gilt nur bis zum Neuladen.</li>
-              <li><b>🥁 Schlagzeug-Track:</b> im Track-Kopf beim Schlüssel <b>🥁</b> wählen. Der Track hat dann <b>eine Notenlinie</b>, statt Tonart wählst du das <b>Instrument</b> (Bass Drum, Snare, HiHat …, gilt für alle Schläge des Tracks) und statt Layer das <b>Drum-Kit</b> der Soundfont (Standard, Power …). Mit der Klaviatur-Eingabe stehen die Instrumentnamen quer auf den Tasten; die gedrückte Taste bestimmt das Instrument des Schlags. Am besten ein Instrument pro Track.</li>
+              <li><b>🥁 Schlagzeug-Track:</b> im Track-Kopf beim Schlüssel <b>🥁</b> wählen. Der Track hat dann <b>eine Notenlinie</b>, statt Tonart wählst du das <b>Instrument</b> (Bass Drum, Snare, HiHat …, gilt für alle Schläge des Tracks). Als <b>Layer</b> bekommt der Track automatisch einen eigenen <b>Drums-Layer</b> (Preset = Drum-Kit der Soundfont, z. B. Standard, Power …). Kit, Lautstärke und Effekte stellst du dort im Layer-Menü ein wie bei Instrumenten; mehrere Drum-Tracks können sich den Layer teilen oder eigene Drum-Layer bekommen. Mit der Klaviatur-Eingabe stehen die Instrumentnamen quer auf den Tasten; die gedrückte Taste bestimmt das Instrument des Schlags. Am besten ein Instrument pro Track.</li>
               <li><b>Auswahl-Kästchen</b> oben rechts im Step: die Größe stellst du unter ⚙ Einstellungen → Textgröße → „Noten: Auswahl-Kästchen“ ein.</li>
               <li><b>🔊 / 🔇 im Track-Kopf:</b> schaltet nur diesen Track stumm – unabhängig vom Layer (andere Tracks mit demselben Klang spielen weiter). Stumme Tracks sind blass; ihr eigenes ▶ spielt sie trotzdem zum Nachhören. Wird mit dem Stück gespeichert.</li>
               <li><b>✂ Ausschneiden / Verschieben:</b> Steps markieren → <b>✂</b> → Ziel-Step antippen (gleicher oder anderer Track) → <b>📋p</b>: wird <b>hinter</b> dem angetippten Step eingefügt. <b>📋</b> kopiert, statt auszuschneiden.</li>
@@ -3218,7 +3218,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v134-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v134-2) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -4716,6 +4716,9 @@ class AudioEngine {
     if (sfObj.chProgKey.get(ch) === cacheKey) return;
     sfObj.chProgKey.set(ch, cacheKey);
 
+    // Drum-Kit-Preset (z. B. Schlagzeug-Layer): Kanal in den Drum-Modus schalten,
+    // sonst wieder normal — damit Drums auch außerhalb von Kanal 10 klingen
+    try { sfObj.synth.setDrums?.(ch, !!(p.isDrum || p.isGMGSDrum)); } catch(e) {}
     try {
       sfObj.synth.controllerChange(ch, 0,  p.bank   ?? 0);
       sfObj.synth.controllerChange(ch, 32, p.bankLSB ?? 0);
@@ -11875,9 +11878,52 @@ function scoreDrumKitOf(track) {
   const k = track.drumKit;
   return kits.find(x => k && x.sfIdx === k.sfIdx && x.program === k.program) || kits[0] || null;
 }
-// Einen Schlag spielen (sofort): Kanal 10 (Index 9), Kit wie im 🥁 Sequenzer
+// ── Schlagzeug-Layer ──
+// Ein Drum-Track spielt über einen eigenen Layer (Preset = Drum-Kit), damit
+// Lautstärke, Hall, Delay, Kompressor usw. wie bei Instrumenten einstellbar sind.
+function scoreLayerIsDrum(L) {
+  const p = L && engine?.synths?.[L.sfIdx]?.presets?.[L.presetIdx];
+  return !!(p && (p.isDrum || p.isGMGSDrum));
+}
+function scoreDrumLayerOf(track) {
+  const L = (typeof layers !== 'undefined') ? layers[track?.layerIdx ?? -1] : null;
+  return scoreLayerIsDrum(L) ? L : null;
+}
+// Drum-Layer für den Track sicherstellen: vorhandenen nehmen oder neu anlegen
+function scoreEnsureDrumLayer(track) {
+  if (typeof layers === 'undefined' || scoreDrumLayerOf(track)) return;
+  let idx = layers.findIndex(scoreLayerIsDrum);
+  if (idx < 0) {
+    const kits = scoreDrumKits();
+    if (!kits.length) return;                     // Soundfont noch nicht geladen
+    const k = track.drumKit;
+    const kit = kits.find(x => k && x.sfIdx === k.sfIdx && x.program === k.program) || kits[0];
+    addLayer(kit.sfIdx, kit.presetIdx);
+    idx = layers.length - 1;
+    const L = layers[idx];
+    L.label = 'Drums';
+    L.sources = [];                               // nur Noteneditor, nicht bei Live-Spiel
+    try { renderLayers(); } catch (e) {}
+  }
+  track.layerIdx = idx;
+}
+// Einen Schlag spielen (sofort) — über den Drum-Layer des Tracks; ohne
+// Drum-Layer wie früher auf Kanal 10 (Index 9)
 function scoreDrumHit(track, midi, vel, durMs) {
   if (typeof engine === 'undefined' || !engine.synths?.length) return;
+  const DL = scoreDrumLayerOf(track);
+  if (DL) {
+    if (DL.muted) return;
+    const lid = String(DL.id);
+    engine.ensureCtx().then(() => {
+      try {
+        engine.ensureChannel(lid, DL.sfIdx, DL.presetIdx);
+        engine.playSync(midi, lid, DL.sfIdx, DL.presetIdx, Math.max(1, Math.min(127, vel ?? 100)), DL.vol ?? 0.8, undefined, DL.envOverride ?? {});
+      } catch (e) {}
+      setTimeout(() => { try { engine.stop(midi, lid); } catch (e) {} }, Math.max(60, durMs || 250));
+    });
+    return;
+  }
   const kit = scoreDrumKitOf(track);
   const sfObj = engine.synths[kit ? kit.sfIdx : 0];
   if (!sfObj || !sfObj.synth) return;
@@ -11895,6 +11941,7 @@ function scoreDrumHit(track, midi, vel, durMs) {
 // Akkorde werden zu einem Schlag, Vorschläge entfallen.
 function scoreNormalizeDrumTrack(t) {
   scoreMigrateTrack(t);
+  try { scoreEnsureDrumLayer(t); } catch (e) {}
   const fix = n => {
     if (!n) return n;
     if (n.p === SCORE_DRUM_P && !n.a && n.dn) return n;
@@ -11927,6 +11974,7 @@ window.scoreSetDrum = function(tIdx, on) {
     t.clef = 'treble';
     t.key = 'C-Dur';
     if (!t.drumNote) t.drumNote = 38;
+    scoreEnsureDrumLayer(t);
     const toDrum = n => ({ p: SCORE_DRUM_P, a: null, dn: t.drumNote });
     t.voices.forEach(v => (v.data || []).forEach(st => {
       if (st.notes && st.notes.length) st.notes = [toDrum(st.notes[0])];
@@ -13065,7 +13113,7 @@ scoreTracks.forEach(t => {
     );
 */
     [
-  trackLabel, clefSel, track.drum ? drumSel : keySel, tsGroup, track.drum ? kitSel : layerSel, voiceSel,
+  trackLabel, clefSel, track.drum ? drumSel : keySel, tsGroup, (track.drum && !scoreDrumLayerOf(track)) ? kitSel : layerSel, voiceSel,
   addVoiceBtn, renameVoiceBtn, delVoiceBtn, addStepBtn,
   muteBtn, playBtn, playCursorBtn,stopTrackBtn,
   ...(track.drum ? [] : [semiUpBtn, semiDownBtn, octUpBtn, octDownBtn]), dupBtn, delTrackBtn
