@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v134</title>
+<title>Ensemble v134-1</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2998,7 +2998,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v134</div>
+    <div class="splash-version">v134-1</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3218,7 +3218,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v134) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v134-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -11890,6 +11890,32 @@ function scoreDrumHit(track, midi, vel, durMs) {
     setTimeout(() => { try { syn.noteOff(CH, midi); } catch (e) {} }, Math.max(60, durMs || 250));
   });
 }
+// Noten eines Schlagzeug-Tracks auf die Linie bringen: Noten ohne Instrument
+// (z. B. aus einem Melodie-Track kopiert) bekommen das Track-Instrument,
+// Akkorde werden zu einem Schlag, Vorschläge entfallen.
+function scoreNormalizeDrumTrack(t) {
+  scoreMigrateTrack(t);
+  const fix = n => {
+    if (!n) return n;
+    if (n.p === SCORE_DRUM_P && !n.a && n.dn) return n;
+    return { p: SCORE_DRUM_P, a: null, dn: +n.dn || +t.drumNote || 38 };
+  };
+  t.voices.forEach(v => (v.data || []).forEach(st => {
+    if (Array.isArray(st.notes) && st.notes.length) {
+      const f = fix(st.notes[0]);
+      if (st.notes.length !== 1 || f !== st.notes[0]) st.notes = [f];
+    }
+    if (Array.isArray(st.subNotes)) st.subNotes = st.subNotes.map(sub => {
+      if (sub && Array.isArray(sub.notes)) {
+        if (!sub.notes.length) return sub;
+        const f = fix(sub.notes[0]);
+        return (sub.notes.length === 1 && f === sub.notes[0]) ? sub : { ...sub, notes: [f] };
+      }
+      return sub && sub.p ? fix(sub) : sub;
+    });
+    if (st.grace) delete st.grace;
+  }));
+}
 // Track zum Schlagzeug-Track machen (oder zurück)
 window.scoreSetDrum = function(tIdx, on) {
   const t = scoreTracks[tIdx];
@@ -12816,6 +12842,8 @@ function scoreMeasureUnit(mins, measure, fallback) {
 function scoreRender() {
   const container = document.getElementById('scoreTracksContainer');
   if (!container) return;
+  // Schlagzeug-Tracks: hineinkopierte/angehängte Noten automatisch auf die Linie
+  try { scoreTracks.forEach(t => { if (t && t.drum) scoreNormalizeDrumTrack(t); }); } catch (err) { console.error('Drum-Normalisierung', err); }
   scoreHistSchedule(); // Undo/Redo: Änderung (verzögert) als Schritt merken
   // NEU: Maximale Anzahl an Vorzeichen über alle Tracks ermitteln
   let maxAccidentals = 0;
