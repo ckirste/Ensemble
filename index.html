@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v135</title>
+<title>Ensemble v135-1</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2998,7 +2998,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v135</div>
+    <div class="splash-version">v135-1</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3191,7 +3191,7 @@ input[type=range]::-webkit-slider-thumb {
           <details><summary>💾 Speichern, Laden &amp; Drucken</summary>
             <ul>
               <li><b>💾</b> speichert alle Tracks als JSON (Noten, Layer, Tonart, BPM, Wiederholungen …). Vorher wird der <b>Name</b> abgefragt: vorgeschlagen wird der zuletzt für dieses Stück benutzte Name, sonst der Titel aus der Druckvorschau („Titel verwenden“); „Datum + Uhrzeit anhängen“ ergänzt z. B. _2026-12-29_14-50. <b>📂</b> lädt sie wieder (ersetzt alles). <b>📂+</b> hängt eine JSON an: entweder <b>hinten an die vorhandenen Tracks</b> (Track 1 → Track 1 …; kürzere Tracks werden bis zum Stückende mit Pausen aufgefüllt) oder <b>als neue Tracks</b> darunter.</li>
-              <li><b>Kästchen unter dem Notenschlüssel:</b> wählt Tracks aus. Das <b>Velocity-Malen</b> (✎ bei VEL, während der Wiedergabe) wirkt dann nur auf die ausgewählten Tracks; ist keiner ausgewählt, auf alle. Die Velocity-Leiste zeigt unten „alle“ bzw. die Anzahl. Die Auswahl gilt nur bis zum Neuladen.</li>
+              <li><b>Kästchen unter dem Notenschlüssel:</b> wählt Tracks aus. Das <b>Velocity-Malen</b> (✎ bei VEL, während der Wiedergabe) wirkt dann nur auf die ausgewählten Tracks; ist keiner ausgewählt, auf alle. Die Velocity-Leiste zeigt unten „alle“ bzw. die Anzahl. Mit <b>▶☑</b> (neben ▶✦) spielen ▶ und ▶✦ nur die ausgewählten Tracks (auch stumm geschaltete); nochmal antippen = wieder alle. Die Auswahl gilt nur bis zum Neuladen.</li>
               <li><b>🥁 Schlagzeug-Track:</b> im Track-Kopf beim Schlüssel <b>🥁</b> wählen. Der Track hat dann <b>eine Notenlinie</b>, statt Tonart wählst du das <b>Instrument</b> (Bass Drum, Snare, HiHat …, gilt für alle Schläge des Tracks). Als <b>Layer</b> bekommt der Track automatisch einen eigenen <b>Drums-Layer</b> (Preset = Drum-Kit der Soundfont, z. B. Standard, Power …). Kit, Lautstärke und Effekte stellst du dort im Layer-Menü ein wie bei Instrumenten; mehrere Drum-Tracks können sich den Layer teilen oder eigene Drum-Layer bekommen. Mit der Klaviatur-Eingabe stehen die Instrumentnamen quer auf den Tasten; die gedrückte Taste bestimmt das Instrument des Schlags. Am besten ein Instrument pro Track.</li>
               <li><b>Auswahl-Kästchen</b> oben rechts im Step: die Größe stellst du unter ⚙ Einstellungen → Textgröße → „Noten: Auswahl-Kästchen“ ein.</li>
               <li><b>🔊 / 🔇 im Track-Kopf:</b> schaltet nur diesen Track stumm – unabhängig vom Layer (andere Tracks mit demselben Klang spielen weiter). Stumme Tracks sind blass; ihr eigenes ▶ spielt sie trotzdem zum Nachhören. Wird mit dem Stück gespeichert.</li>
@@ -3218,7 +3218,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v135) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v135-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -3757,6 +3757,7 @@ input[type=range]::-webkit-slider-thumb {
           <button class="score-btn" id="gateToggleBtn" onclick="window.toggleGateSidebar()" title="Gate-Werkzeug ein/aus">GT</button>
           <button class="score-btn active" id="scorePlayBtn"       onclick="scoreStartPlay(null,0)"   title="Alle Tracks von Anfang">▶</button>
           <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶✦</button>
+          <button class="score-btn"        id="scorePlayPickedBtn" onclick="scoreTogglePlayPicked()"  title="Nur ausgewählte Tracks abspielen (Kästchen unter dem Schlüssel) — gilt für ▶ und ▶✦">▶☑</button>
           <button class="score-btn"        id="scoreStopBtn"       onclick="scoreStopPlay()"          title="Stop" style="display:none">■</button>
           <button class="score-btn" onclick="scoreSaveAsk()" title="Als JSON speichern (Name abfragen)">💾</button>
           <button class="score-btn" onclick="scoreImportJSON()" title="JSON laden">📂</button>
@@ -13190,8 +13191,8 @@ scoreTracks.forEach(t => {
       const pk = document.createElement('button');
       pk.className = 'score-track-pick' + (picked ? ' on' : '');
       pk.textContent = picked ? '✓' : '';
-      pk.title = picked ? 'Track ausgewählt (Velocity-Malen wirkt hier) — antippen zum Abwählen'
-                        : 'Track auswählen (Velocity-Malen wirkt dann nur auf ausgewählte Tracks)';
+      pk.title = picked ? 'Track ausgewählt (Velocity-Malen, ▶☑-Wiedergabe) — antippen zum Abwählen'
+                        : 'Track auswählen (für Velocity-Malen und ▶☑ nur ausgewählte Tracks abspielen)';
       pk.addEventListener('click', ev => { ev.stopPropagation(); scoreToggleTrackPick(tIdx); });
       ['mousedown', 'touchstart', 'pointerdown'].forEach(t => pk.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
       clefArea.appendChild(pk);
@@ -15866,6 +15867,7 @@ window.scoreToggleTrackPick = function(tIdx) {
   if (scorePickedTracks.has(t)) scorePickedTracks.delete(t); else scorePickedTracks.add(t);
   scoreRender();
   scoreUpdateVelPickInfo();
+  scoreUpdatePlayPickedBtn();
   const n = scorePickedCount();
   (typeof appFlashMsg === 'function') && appFlashMsg(n ? `Velocity-Malen: ${n} Track${n > 1 ? 's' : ''} ausgewählt` : 'Velocity-Malen: alle Tracks');
 };
@@ -15876,9 +15878,29 @@ function scoreUpdateVelPickInfo() {
   el.textContent = n ? `${n} Tr.` : 'alle';
   el.title = n ? `Malen wirkt nur auf ${n} ausgewählte${n > 1 ? '' : 'n'} Track${n > 1 ? 's' : ''} (Kästchen unter dem Schlüssel)` : 'Malen wirkt auf alle Tracks — Kästchen unter dem Schlüssel wählt einzelne aus';
 }
-// Stummer Track: still, außer er wird allein über sein eigenes ▶ gespielt
+// Stummer Track: still, außer er wird allein über sein eigenes ▶ gespielt.
+// "▶☑ nur Auswahl" an: bei ▶ / ▶✦ klingen nur die ausgewählten Tracks
+// (Kästchen unter dem Schlüssel), auch wenn sie stumm geschaltet sind.
+let scorePlayOnlyPicked = false;
 function scoreTrackSilent(ti, track) {
+  if (ti < 1000 && scorePlayOnlyPicked && scorePlayTrackFilter === null && scorePickedCount() > 0) return !scoreTrackPicked(track);
   return !!(track && track.muted) && scorePlayTrackFilter !== ti;
+}
+window.scoreTogglePlayPicked = function() {
+  scorePlayOnlyPicked = !scorePlayOnlyPicked;
+  scoreUpdatePlayPickedBtn();
+  const n = scorePickedCount();
+  const msg = !scorePlayOnlyPicked ? 'Wiedergabe: alle Tracks'
+    : n ? `Wiedergabe: nur ${n} ausgewählte${n > 1 ? '' : 'r'} Track${n > 1 ? 's' : ''}`
+        : 'Nur Auswahl an — Tracks mit dem Kästchen unter dem Schlüssel auswählen';
+  (typeof appFlashMsg === 'function') && appFlashMsg(msg);
+};
+function scoreUpdatePlayPickedBtn() {
+  const b = document.getElementById('scorePlayPickedBtn');
+  if (!b) return;
+  b.classList.toggle('active', scorePlayOnlyPicked);
+  const n = scorePickedCount();
+  b.textContent = scorePlayOnlyPicked && n ? `▶☑${n}` : '▶☑';
 }
 window.scoreToggleTrackMute = function(tIdx) {
   const t = scoreTracks[tIdx];
