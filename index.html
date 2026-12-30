@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v134-2</title>
+<title>Ensemble v135</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2998,7 +2998,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v134-2</div>
+    <div class="splash-version">v135</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3218,7 +3218,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v134-2) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v135) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -4754,7 +4754,9 @@ class AudioEngine {
   }
 
   // ── Play / Stop ───────────────────────────────────────────────
-  playSync(midi, layerId, sfIdx, presetIdx, vel, layerVol, startT, envOverride) {
+  // when (optional): Audio-Zeit (ctx.currentTime-Skala), zu der der Ton beginnen
+  // soll — für die Noteneditor-Wiedergabe mit Vorlauf. Ohne when: sofort.
+  playSync(midi, layerId, sfIdx, presetIdx, vel, layerVol, startT, envOverride, when) {
     const sfObj = this.synths[sfIdx];
     if (!sfObj || !sfObj.ready) return;
 
@@ -4788,19 +4790,21 @@ class AudioEngine {
     const oldKey = `${layerId}_${midi}_${(seq - 1) & 0xFFFF}`;
     this.voices.delete(oldKey);
 
-    sfObj.synth.noteOn(ch, midi, vel);
+    if (when != null) sfObj.synth.noteOn(ch, midi, vel, { time: when });
+    else sfObj.synth.noteOn(ch, midi, vel);
 
     const key = `${layerId}_${midi}_${seq}`;
     this.voices.set(key, { ch, midi, sfIdx, startT: startT ?? this.ctx.currentTime });
   }
 
-  stop(midi, layerId) {
+  stop(midi, layerId, when) {
     if (!this.synths.length) return;
-    this._killAllVoicesForNote(layerId, midi);
+    this._killAllVoicesForNote(layerId, midi, when);
   }
 
-  _killAllVoicesForNote(layerId, midi) {
+  _killAllVoicesForNote(layerId, midi, when) {
     if (!this.synths.length) return;
+    const opt = (when != null) ? { time: when } : undefined;
     const prefix = `${layerId}_${midi}`;
     let found = false;
     [...this.voices.keys()].filter(k => k.startsWith(prefix)).forEach(k => {
@@ -4808,8 +4812,8 @@ class AudioEngine {
       if (v) {
         const sfObj = this.synths[v.sfIdx];
         if (sfObj) {
-          try { sfObj.synth.controllerChange(v.ch, 64, 0); } catch(e) {}
-          try { sfObj.synth.noteOff(v.ch, v.midi); } catch(e) {}
+          try { opt ? sfObj.synth.controllerChange(v.ch, 64, 0, opt) : sfObj.synth.controllerChange(v.ch, 64, 0); } catch(e) {}
+          try { opt ? sfObj.synth.noteOff(v.ch, v.midi, opt) : sfObj.synth.noteOff(v.ch, v.midi); } catch(e) {}
         }
         this.voices.delete(k);
         found = true;
@@ -4822,7 +4826,7 @@ class AudioEngine {
       this.synths.forEach(sfObj => {
         [...sfObj.channels.entries()]
           .filter(([k]) => k.startsWith(`${layerId}_`))
-          .forEach(([, ch]) => { try { sfObj.synth.noteOff(ch, midi); } catch(e) {} });
+          .forEach(([, ch]) => { try { opt ? sfObj.synth.noteOff(ch, midi, opt) : sfObj.synth.noteOff(ch, midi); } catch(e) {} });
       });
     }
   }
@@ -11330,15 +11334,43 @@ let scorePlayTrackFilter = null;
 let scoreTrackTimers = [];
 let scoreAllTimers = new Set();
 
-function scoreSetTimeout(fn, delay) {
+// Wiedergabe mit Vorlauf: Die Timer feuern SCORE_LOOK_MS zu früh, die Töne
+// werden mit exakter Audio-Zeit an den Synthesizer gegeben. Kurze Hänger des
+// Browsers (Darstellung, Scrollen …) bis zu dieser Länge sind dann nicht hörbar.
+// scoreCurTarget = beabsichtigter Zeitpunkt (performance.now-Skala) des gerade
+// laufenden Wiedergabe-Timers; verschachtelte Timer erben ihn (+ ihre Verzögerung).
+const SCORE_LOOK_MS = 250;
+let scoreLookMs = 0;          // im aktuellen Lauf aktiv (0 = wie früher, ohne Vorlauf)
+let scoreAudioT0 = null;      // Audio-Zeit, die scorePlayStartTime entspricht
+let scoreCurTarget = null;
+function scoreSetTimeout(fn, delay, target) {
+  const tgt = (target != null) ? target
+            : (scoreCurTarget != null ? scoreCurTarget + delay : performance.now() + delay);
   const id = setTimeout(() => {
     scoreAllTimers.delete(id);
+    scoreCurTarget = tgt;
     fn();
   }, delay);
   scoreAllTimers.add(id);
   return id;
       }
 let scoreTrackPos    = [];
+// Audio-Zeit für den laufenden Wiedergabe-Timer (+ Versatz in ms); null = sofort
+function scoreWhen(offsetMs) {
+  if (!scoreLookMs || scorePlayTimer === null || scoreCurTarget == null || scoreAudioT0 == null) return null;
+  return scoreAudioT0 + (scoreCurTarget - scorePlayStartTime + (offsetMs || 0)) / 1000;
+}
+// Vorlauf nur, wenn der Synthesizer zeitgenaue Töne kann und der Audio-Takt läuft
+function scoreLookSupported() {
+  try {
+    if (typeof engine === 'undefined' || !engine.ctx || engine.ctx.state !== 'running') return false;
+    const syn = engine.synths?.[0]?.synth;
+    if (!syn || typeof syn.noteOn !== 'function') return false;
+    // SpessaSynth 4: noteOn(channel, midiNote, velocity, eventOptions) — 4. Parameter = Zeit
+    const sig = String(syn.noteOn).split(')')[0];
+    return (sig.split(',').length >= 4) || /eventOptions/.test(sig);
+  } catch (e) { return false; }
+}
 // Wiedergabe mit Wiederholungen: je Track die Abspielfolge [{i: Step-Index, t: Schlag}]
 // (nur gesetzt, wenn das Stück :| enthält — sonst läuft alles wie bisher)
 let scorePlayOrders  = [];
@@ -11915,12 +11947,15 @@ function scoreDrumHit(track, midi, vel, durMs) {
   if (DL) {
     if (DL.muted) return;
     const lid = String(DL.id);
+    const w = scoreWhen();                         // Wiedergabe mit Vorlauf (sonst sofort)
+    const dur = Math.max(60, durMs || 250);
     engine.ensureCtx().then(() => {
       try {
         engine.ensureChannel(lid, DL.sfIdx, DL.presetIdx);
-        engine.playSync(midi, lid, DL.sfIdx, DL.presetIdx, Math.max(1, Math.min(127, vel ?? 100)), DL.vol ?? 0.8, undefined, DL.envOverride ?? {});
+        engine.playSync(midi, lid, DL.sfIdx, DL.presetIdx, Math.max(1, Math.min(127, vel ?? 100)), DL.vol ?? 0.8, undefined, DL.envOverride ?? {}, w);
       } catch (e) {}
-      setTimeout(() => { try { engine.stop(midi, lid); } catch (e) {} }, Math.max(60, durMs || 250));
+      if (w != null) { try { engine.stop(midi, lid, w + dur / 1000); } catch (e) {} }
+      else setTimeout(() => { try { engine.stop(midi, lid); } catch (e) {} }, dur);
     });
     return;
   }
@@ -15512,7 +15547,7 @@ function scoreTouchLupeSvg(y, accSym) {
 // ── Score Playback ─────────────────────────────────────────────
 // Jeder Track hat seinen eigenen Timer und Step-Zeiger — vollständig unabhängig.
 
-function scoreStopPlay() {
+function scoreStopPlay(quiet) {
   if (typeof scoreRecFlushOffs === 'function') { try { scoreRecFlushOffs(); } catch(e) { console.warn('scoreRecFlushOffs:', e); } }   // NEU
   // 0. Lauf-ID erhöhen: alle noch ausstehenden ensureCtx().then()-Callbacks
   //    des alten Laufs erkennen daran, dass sie veraltet sind, und spielen nichts mehr.
@@ -15533,6 +15568,12 @@ function scoreStopPlay() {
   //    → verhindert, dass sich über mehrere Play/Stop-Zyklen hunderte
   //      Voice-Einträge ansammeln und die Wiedergabe stockend wird.
   if (typeof engine !== 'undefined') engine.stopAll();
+  // mit Vorlauf: schon vorgemerkte Töne der nächsten ~0,25 s gleich danach abschalten
+  if (scoreLookMs && typeof engine !== 'undefined') {
+    const rid = scorePlayRunId;
+    setTimeout(() => { if (scorePlayTimer === null && rid === scorePlayRunId) engine.stopAll(); }, scoreLookMs + 80);
+  }
+  scoreLookMs = 0; scoreAudioT0 = null; scoreCurTarget = null;
 
   scorePlayTimer   = null;
   scorePlayPos     = null;
@@ -15544,6 +15585,12 @@ function scoreStopPlay() {
   if (playBtn)   { playBtn.classList.remove('active');   playBtn.style.display   = ''; }
   if (cursorBtn) { cursorBtn.classList.remove('active'); cursorBtn.style.display = ''; }
   if (stopBtn)   stopBtn.style.display = 'none';
+  // beim Neustart (▶ ruft erst Stop auf) nicht alles neu aufbauen — das kostete
+  // auf dem Handy fast eine Sekunde und ließ den Anfang stolpern
+  if (quiet === true) {
+    document.querySelectorAll('.score-step.playhead').forEach(el => el.classList.remove('playhead'));
+    return;
+  }
   scoreRender();
   }
 // Dauer eines Steps in Schlägen (wie in scheduleTrackStep, N-tole: 2/N-Regel)
@@ -15612,7 +15659,7 @@ function scoreBuildPlayPlan(list) {
 // Step-NUMMER, die bei unterschiedlichen Notenwerten aber an ganz
 // verschiedenen Stellen im Stück liegt.
 function scoreStartPlay(trackFilter, startSIdx, startBeat) {
-  scoreStopPlay();
+  scoreStopPlay(true);
   scorePlayTrackFilter = trackFilter;
   const stopBtn = document.getElementById('scoreStopBtn');
   if (stopBtn) stopBtn.style.display = '';
@@ -15629,7 +15676,14 @@ function scoreStartPlay(trackFilter, startSIdx, startBeat) {
   // schedult seinen nächsten Step nicht mehr per Verkettung von setTimeout-
   // Delays (die sich über viele Steps aufaddieren können, siehe unten), sondern
   // relativ zu diesem EINEN gemeinsamen Startzeitpunkt.
-  scorePlayStartTime = performance.now();
+  scorePlayStartTime = performance.now() + (scoreLookSupported() ? SCORE_LOOK_MS : 0);
+  scoreLookMs  = scoreLookSupported() ? SCORE_LOOK_MS : 0;
+  scoreAudioT0 = scoreLookMs ? engine.ctx.currentTime + scoreLookMs / 1000 : null;
+  // einmal pro Sitzung anzeigen, ob der Vorlauf greift (zum Prüfen auf dem Handy)
+  if (!window._scoreLookInfoShown && typeof engine !== 'undefined' && engine.ctx?.state === 'running') {
+    window._scoreLookInfoShown = true;
+    (typeof appFlashMsg === 'function') && appFlashMsg(scoreLookMs ? `Wiedergabe mit Vorlauf (${scoreLookMs} ms) ✓` : 'Wiedergabe ohne Vorlauf (Synthesizer zu alt)');
+  }
 
   // Wiederholungen? → Abspielfolge je Track (sonst null = bisheriger Ablauf)
   const plan = scoreBuildPlayPlan(tracksToPlay);
@@ -15845,21 +15899,26 @@ function scorePlayGraceNotes(ti, track, s, gMs, runId) {
   if (!engine.synths[sfIdx]) return;
   const layerId = layer ? String(layer.id) : `score_${ti}`;
   const vel = Math.max(1, Math.round((s.vel ?? 127) * 0.85));
+  const w0 = scoreWhen();
   engine.ensureCtx().then(() => {
     if (scorePlayTimer === null || runId !== scorePlayRunId) return;
     engine.ensureChannel(layerId, sfIdx, pIdx);
     const t0 = engine.ctx.currentTime + 0.012;
     s.grace.forEach((g, i) => {
       const midi = noteToMidi(g.p, g.a) + globalTranspose + (layer?.transpose ?? 0);
-      try { engine.playSync(midi, layerId, sfIdx, pIdx, vel, vol, t0 + i * gMs / 1000, layer?.envOverride ?? {}); } catch (e) {}
-      scoreSetTimeout(() => { try { engine.stop(midi, layerId); } catch (e) {} }, 12 + (i + 1) * gMs - 4);
+      // mit Vorlauf: jede Vorschlagsnote zu ihrer eigenen Zeit (vorher alle sofort)
+      const wOn = (w0 != null) ? w0 + i * gMs / 1000 : null;
+      const wOff = (w0 != null) ? w0 + ((i + 1) * gMs - 4) / 1000 : null;
+      try { engine.playSync(midi, layerId, sfIdx, pIdx, vel, vol, t0 + i * gMs / 1000, layer?.envOverride ?? {}, wOn); } catch (e) {}
+      if (wOff != null) { try { engine.stop(midi, layerId, wOff); } catch (e) {} }
+      else scoreSetTimeout(() => { try { engine.stop(midi, layerId); } catch (e) {} }, 12 + (i + 1) * gMs - 4);
     });
   });
 }
 function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
   const runId       = scorePlayRunId;
   const targetTime  = scorePlayStartTime + elapsedMs;
-  const actualDelay = Math.max(0, targetTime - performance.now());
+  const actualDelay = Math.max(0, targetTime - scoreLookMs - performance.now());
 
   // Vorschläge "vor dem Schlag": eigener Timer kurz VOR der Hauptnote
   {
@@ -15871,12 +15930,13 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
       scoreSetTimeout(() => {
         if (scorePlayTimer === null || runId !== scorePlayRunId) return;
         scorePlayGraceNotes(ti, track, sP, gMs, runId);
-      }, Math.max(0, actualDelay - sP.grace.length * gMs));
+      }, Math.max(0, actualDelay - sP.grace.length * gMs), targetTime - sP.grace.length * gMs);
     }
   }
 
   scoreTrackTimers[ti] = scoreSetTimeout(() => {
     if (scorePlayTimer === null || runId !== scorePlayRunId) return; // gestoppt / veralteter Lauf
+    scoreCurTarget = targetTime;
     const ord  = scorePlayOrders[ti];          // nur mit Wiederholungen gesetzt
     const pk   = scorePlayK[ti];
     const sIdx = ord ? ord[pk].i : scoreTrackPos[ti];
@@ -15887,13 +15947,19 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
     // ── Playhead-Anzeige (ohne vollen Re-Render) ──────────────────
     // Statt scoreRender() bei jedem Step nur die eine CSS-Klasse umschalten.
     // Das war der größte Performance-Killer (8+ DOM-Rebuilds pro Sekunde).
-    if (ti === 0 || scorePlayTrackFilter !== null) {
-      document.querySelectorAll('.score-step.playhead').forEach(el => el.classList.remove('playhead'));
-      const unit = document.querySelectorAll('.score-track-unit')[ti];
-      const stepEl = unit?.querySelector(`.score-step[data-sidx="${sIdx}"]`);
-      if (stepEl) stepEl.classList.add('playhead');
-      scorePlayPos = { tIdx: ti, sIdx };
-    }
+    // (mit Vorlauf um dieselbe Zeit verzögert, damit Bild und Ton zusammenpassen)
+    const showHead = () => {
+      if (scorePlayTimer === null || runId !== scorePlayRunId) return;
+      if (ti === 0 || scorePlayTrackFilter !== null) {
+        document.querySelectorAll('.score-step.playhead').forEach(el => el.classList.remove('playhead'));
+        const unit = document.querySelectorAll('.score-track-unit')[ti];
+        const stepEl = unit?.querySelector(`.score-step[data-sidx="${sIdx}"]`);
+        if (stepEl) stepEl.classList.add('playhead');
+        scorePlayPos = { tIdx: ti, sIdx };
+      }
+      if (ti < 1000) scoreQueueFollow(ti, sIdx);
+    };
+    if (scoreLookMs) setTimeout(showHead, Math.max(0, targetTime - performance.now())); else showHead();
 
     // ── Velocity-Mal-Modus ────────────────────────────────────────
     if (typeof window._velPaintActive === 'function' && window._velPaintActive() && ti < 1000 && scoreVelPaintOn(track)) {
@@ -15915,7 +15981,6 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
     // Bei vielen Tracks mit kurzen Werten/Pausen blockierte das das Handy und
     // die Wiedergabe kam ins Stocken. Jetzt: Wunsch nur vormerken, einmal pro
     // Bild gesammelt abarbeiten und nur scrollen, wenn der Step aus dem Bild läuft.
-    if (ti < 1000) scoreQueueFollow(ti, sIdx);
 
     // ── Notendauer berechnen (N-tole: 2/N-Regel) ─────────────────
     let dur = s ? DUR_MAP[s.len] * (s.dot ? 1.5 : 1) : 1;
@@ -15959,9 +16024,11 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
                     const gate         = (s.gate != null) ? s.gate : 1.0;
           const subDurMs     = thisDurMs / s.subdivision;
                     const subNoteDurMs = Math.max(40, subDurMs * gate);
+          const tupTarget = scoreCurTarget;
 
           engine.ensureCtx().then(() => {
             if (scorePlayTimer === null || runId !== scorePlayRunId) return;
+            scoreCurTarget = tupTarget;
             engine.ensureChannel(layerId, sfIdx, pIdx);
 
             // jede Unternote: alle Töne gleichzeitig (Akkord), Pausen spielen nichts
@@ -15974,13 +16041,13 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
                 if (scorePlayTimer === null || runId !== scorePlayRunId) return;
                 const tAbs = engine.ctx.currentTime + 0.012;
                 try {
-                  engine.playSync(midi, layerId, sfIdx, pIdx, stepVel, vol, tAbs, layer?.envOverride ?? {});
+                  engine.playSync(midi, layerId, sfIdx, pIdx, stepVel, vol, tAbs, layer?.envOverride ?? {}, scoreWhen());
                   scoreRecHook('on', midi, stepVel, layer, layerId, sfIdx, pIdx, vol);
                 } catch(e) {}
               }, offsetMs);
 
               scoreSetTimeout(() => {
-                engine.stop(midi, layerId);
+                engine.stop(midi, layerId, scoreWhen());
                 scoreRecHook('off', midi, 0, layer, layerId, sfIdx, pIdx, vol);
                 scoreRecHook('off', midi, 0, layer, layerId, sfIdx, pIdx, vol);
               }, offsetMs + subNoteDurMs);
@@ -16025,6 +16092,7 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
             const graceOn = !!(s.grace && s.grace.length && scoreGraceMode() === 'on');
             const graceMs = graceOn ? scoreGraceStepMs(s, thisDurMs) : 0;
             if (graceOn) scorePlayGraceNotes(ti, track, s, graceMs, runId);
+            const whenOn = scoreWhen(graceOn ? s.grace.length * graceMs : 0);
             engine.ensureCtx().then(() => {
               if (scorePlayTimer === null || runId !== scorePlayRunId) return;
               const tAbs = engine.ctx.currentTime + 0.012 + (graceOn ? s.grace.length * graceMs / 1000 : 0);
@@ -16032,7 +16100,7 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
               s.notes.forEach(n => {
                 const midi = noteToMidi(n.p, n.a)+ globalTranspose + (layer?.transpose ?? 0);
                 try {
-                  engine.playSync(midi, layerId, sfIdx, pIdx, stepVel, vol, tAbs, layer?.envOverride ?? {});
+                  engine.playSync(midi, layerId, sfIdx, pIdx, stepVel, vol, tAbs, layer?.envOverride ?? {}, whenOn);
                   scoreRecHook('on', midi, stepVel, layer, layerId, sfIdx, pIdx, vol);
                 } catch(e) {}
               });
@@ -16044,7 +16112,7 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
                 const midi = noteToMidi(n.p, n.a)+ globalTranspose + (layer?.transpose ?? 0);
                 // inzwischen gleicher Ton neu angeschlagen? → nicht abschalten
                 if (_scoreNoteGen.get(layerId + '_' + midi) !== myGen[ni]) return;
-                engine.stop(midi, layerId);
+                engine.stop(midi, layerId, scoreWhen());
                 scoreRecHook('off', midi, 0, layer, layerId, sfIdx, pIdx, vol);
               });
             }, noteOffDelay);
@@ -16053,7 +16121,7 @@ function scheduleTrackStep(ti, track, msPerBeat, delayMs, elapsedMs) {
               scoreSetTimeout(() => {
                 s.notes.forEach(n => {
                   const midi = noteToMidi(n.p, n.a)+ globalTranspose + (layer?.transpose ?? 0);
-                  engine.stop(midi, layerId);
+                  engine.stop(midi, layerId, scoreWhen());
                   scoreRecHook('off', midi, 0, layer, layerId, sfIdx, pIdx, vol);
                 });
               }, noteOffMs);
