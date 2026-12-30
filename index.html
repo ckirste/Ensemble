@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v135-1</title>
+<title>Ensemble v135-2</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -2998,7 +2998,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v135-1</div>
+    <div class="splash-version">v135-2</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3218,7 +3218,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v135-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v135-2) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -7243,7 +7243,19 @@ togglesRow.innerHTML = `
 });
 
 // ── Soundfont list ────────────────────────────────────────────
+// Geladene SF2s (in Lade-Reihenfolge) merken → beim nächsten Start werden
+// genau diese wieder aus dem Browser-Speicher geladen. Früher wurde die Liste
+// nur beim Wechsel des Audio-Modus gespeichert, deshalb kam beim Start oft nur
+// ein Teil der SF2s zurück (und Layer der anderen SF2 klangen falsch).
+function rememberLoadedSfs(allowEmpty) {
+  try {
+    if (typeof engine === 'undefined') return;
+    if (!engine.soundfonts.length && !allowEmpty) return;
+    localStorage.setItem('ensemble_last_sfs', JSON.stringify(engine.soundfonts.map(sf => sf.name)));
+  } catch (e) {}
+}
 function renderSoundfonts() {
+  rememberLoadedSfs();
   const list = document.getElementById('sfList');
   list.innerHTML = '';
   if (engine.soundfonts.length === 0) {
@@ -7264,6 +7276,7 @@ function renderSoundfonts() {
     del.title = 'Soundfont entfernen';
     del.addEventListener('click', () => {
       engine.removeSoundfont(i);
+      rememberLoadedSfs(true);
       layers.forEach(l => {
         if (l.sfIdx >= engine.soundfonts.length) l.sfIdx = Math.max(0, engine.soundfonts.length - 1);
       });
