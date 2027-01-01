@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v135-3</title>
+<title>Ensemble v135-4</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -3006,7 +3006,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v135-3</div>
+    <div class="splash-version">v135-4</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3226,7 +3226,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v135-3) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v135-4) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -4589,7 +4589,15 @@ class AudioEngine {
 
   // ── AudioContext + Worklet-Modul einmalig initialisieren ──────
   async ensureCtx() {
-    if (this.ctx && this._workletReady) return;
+    if (this.ctx && this._workletReady) {
+      if (this.ctx.state === 'suspended') {
+        // ohne vorherige Berührung nicht warten (der Browser erlaubt den Start
+        // erst nach einer Geste — sonst bliebe z. B. das SF2-Laden hängen)
+        const p = this._resumeSoft();
+        if (navigator.userActivation?.hasBeenActive !== false) await p;
+      }
+      return;
+    }
 
     if (!this.ctx) {
       
@@ -4638,7 +4646,43 @@ class AudioEngine {
       if (window._pendingFxApply) { window._pendingFxApply(); window._pendingFxApply = null; }
     }
 
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    if (this.ctx.state === 'suspended') await this._resumeSoft();
+  }
+
+  // Audio-Ausgabe sanft starten: Beim ersten Ton nach dem Start wurde die
+  // Ausgabe schlagartig eingeschaltet (→ Knacken), und die ersten Samples
+  // wurden erst in diesem Moment geladen. Jetzt: Ausgang stumm → fortsetzen
+  // → die Presets der Layer leise "anwärmen" → in 80 ms einblenden.
+  async _resumeSoft() {
+    if (this._resuming) return this._resuming;
+    this._resuming = (async () => {
+      const g = this.masterGain?.gain;
+      try { if (g) { g.cancelScheduledValues(this.ctx.currentTime); g.setValueAtTime(0, this.ctx.currentTime); } } catch (e) {}
+      try { await this.ctx.resume(); } catch (e) {}
+      const t = this.ctx.currentTime;
+      try { if (g) { g.cancelScheduledValues(t); g.setValueAtTime(0, t); } } catch (e) {}
+      try { this._warmLayers(); } catch (e) {}
+      try { if (g) { g.setValueAtTime(0, t + 0.15); g.linearRampToValueAtTime(1, t + 0.23); } } catch (e) {}
+    })();
+    try { await this._resuming; } finally { this._resuming = null; }
+  }
+  // Jedes Layer-Preset einmal unhörbar anspielen (Ausgang steht noch auf 0)
+  _warmLayers() {
+    if (typeof layers === 'undefined' || !this.synths.length) return;
+    const seen = new Set();
+    layers.forEach(l => {
+      const k = l.sfIdx + ':' + l.presetIdx;
+      if (seen.has(k) || !this.synths[l.sfIdx]?.ready) return;
+      seen.add(k);
+      // auf dem echten Kanal des Layers (live: Zahl, Noteneditor: Text)
+      [l.id, String(l.id)].forEach(id => {
+        try {
+          this.ensureChannel(id, l.sfIdx, l.presetIdx);
+          this.playSync(60, id, l.sfIdx, l.presetIdx, 1, 0.01);
+          setTimeout(() => { try { this.stop(60, id); } catch (e) {} }, 90);
+        } catch (e) {}
+      });
+    });
   }
 
   // ── SF2 laden: erzeugt eine eigene Synth-Instanz ──────────────
@@ -8005,6 +8049,11 @@ setTimeout(() => { if(typeof buildCinematicBtns==='function') buildCinematicBtns
 // Show cached SF2s on startup
 renderCachedSF2s();
 
+// Audio schon bei der ersten Berührung starten (Browser erlauben das erst nach
+// einer Geste) — dann knackt es nicht erst beim ersten gespielten Ton.
+['pointerdown', 'keydown', 'touchstart'].forEach(t =>
+  document.addEventListener(t, () => { try { if (engine.ctx && engine.ctx.state === 'suspended') engine._resumeSoft(); } catch (e) {} }, { capture: true, passive: true }));
+
 // Auto-Reload der zuletzt verwendeten SF2s (z.B. nach Latenz-Modus-Wechsel).
 // Wartet kurz, damit der IndexedDB-Cache-Index bereit ist.
 (async function autoReloadLastSF2s() {
@@ -8397,9 +8446,10 @@ document.addEventListener('visibilitychange', () => {
 
 // ── AudioContext Resume nach User-Interaktion ─────────────────
 // Android suspendiert den AudioContext manchmal im Hintergrund.
+// (sanft: Ausgang stumm → fortsetzen → einblenden, sonst knackt es)
 document.addEventListener('pointerdown', () => {
   if (engine.ctx && engine.ctx.state === 'suspended') {
-    engine.ctx.resume().catch(() => {});
+    engine._resumeSoft().catch(() => {});
   }
 }, { passive: true });
 
