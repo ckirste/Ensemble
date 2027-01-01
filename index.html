@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v135-5</title>
+<title>Ensemble v135-6</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -3006,7 +3006,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v135-5</div>
+    <div class="splash-version">v135-6</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3134,6 +3134,7 @@ input[type=range]::-webkit-slider-thumb {
               <li><b>↶ ↷</b> Rückgängig und Wiederholen (Strg+Z / Strg+Y).</li>
               <li><b>▤</b> Kompakt-Ansicht, <b>⛶</b> Vollbild für den Editor, <b>⇆</b> alle Tracks gemeinsam scrollen.</li>
               <li><b>VEL</b> zeigt den Velocity-Regler (Lautstärke je Note), <b>✎</b> malt Velocity während der Wiedergabe, <b>GT</b> zeigt das Gate (Notenlänge, z. B. Staccato).</li>
+              <li><b>⟋ Velocity-Kurve:</b> Steps markieren (auch über mehrere Tracks) oder ganze Tracks nehmen (Kästchen ☑ unter dem Schlüssel, sonst der aktive Track) → Kurve wählen (linear, quadratisch, gespiegelt quadratisch, S-Kurve, Bogen, Tal), Start- und End-Velocity einstellen. Die Kurve richtet sich nach der Zeit, nicht nach der Anzahl der Noten. <b>± Streuung</b> macht es lebendiger. Rückgängig mit ↶.</li>
             </ul>
           </details>
 
@@ -3226,7 +3227,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v135-5) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v135-6) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -3762,6 +3763,7 @@ input[type=range]::-webkit-slider-thumb {
           </select>
           <button class="score-btn" id="velToggleBtn" onclick="window.toggleVelSidebar()" title="Velocity-Slider ein/aus">VEL</button>
           <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎</button>
+          <button class="score-btn" id="velCurveBtn" onclick="scoreVelCurveAsk()" title="Velocity-Kurve: markierte Steps oder ganze Tracks (☑ bzw. aktiver Track) linear, quadratisch, S-Kurve … an- oder abschwellen lassen">⟋</button>
           <button class="score-btn" id="gateToggleBtn" onclick="window.toggleGateSidebar()" title="Gate-Werkzeug ein/aus">GT</button>
           <button class="score-btn active" id="scorePlayBtn"       onclick="scoreStartPlay(null,0)"   title="Alle Tracks von Anfang">▶</button>
           <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶✦</button>
@@ -16004,6 +16006,150 @@ function scoreUpdateVelPickInfo() {
   el.textContent = n ? `${n} Tr.` : 'alle';
   el.title = n ? `Malen wirkt nur auf ${n} ausgewählte${n > 1 ? '' : 'n'} Track${n > 1 ? 's' : ''} (Kästchen unter dem Schlüssel)` : 'Malen wirkt auf alle Tracks — Kästchen unter dem Schlüssel wählt einzelne aus';
 }
+// ── Velocity-Kurven ───────────────────────────────────────────
+// Setzt die Velocity von markierten Steps oder ganzen Tracks nach einer Kurve
+// zwischen Start- und End-Wert. Maßgeblich ist die Zeit (Schlag-Position),
+// nicht die Anzahl der Noten. Pausen bleiben unberührt.
+const SCORE_VEL_CURVES = [
+  { k: 'lin',   n: 'Linear',                f: x => x },
+  { k: 'quad',  n: 'Quadratisch (erst langsam)', f: x => x * x },
+  { k: 'mquad', n: 'Gespiegelt quadratisch (erst schnell)', f: x => 1 - (1 - x) * (1 - x) },
+  { k: 's',     n: 'S-Kurve (sanft rein und raus)', f: x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x) },
+  { k: 'arc',   n: 'Bogen (an- und abschwellen)', f: x => 1 - (2 * x - 1) * (2 * x - 1) },
+  { k: 'val',   n: 'Tal (ab- und wieder anschwellen)', f: x => (2 * x - 1) * (2 * x - 1) },
+];
+// Ziel-Steps sammeln: [{ step, beat }] — mode 'sel' = Markierung, 'tracks' = ganze Tracks
+function scoreVelCurveTargets(mode) {
+  const out = [];
+  if (mode === 'sel') {
+    scoreSelection.forEach(key => {
+      const [ti, si] = key.split('_').map(Number);
+      const t = scoreTracks[ti], st = t?.data?.[si];
+      if (st && !st.rest) out.push({ step: st, beat: scoreBeatOfStep(t, si) });
+    });
+    return out;
+  }
+  scoreVelCurveTrackIdx().forEach(ti => {
+    (scoreTracks[ti].voices || [{ data: scoreTracks[ti].data }]).forEach(v => {
+      let b = 0;
+      (v.data || []).forEach(st => { if (!st.rest) out.push({ step: st, beat: b }); b += scoreStepBeats(st); });
+    });
+  });
+  return out;
+}
+function scoreVelCurveTrackIdx() {
+  const picked = scoreTracks.map((t, i) => scoreTrackPicked(t) ? i : -1).filter(i => i >= 0);
+  if (picked.length) return picked;
+  const a = scoreActive?.tIdx ?? window.scoreActive?.tIdx;
+  return (a != null && scoreTracks[a]) ? [a] : scoreTracks.map((t, i) => i);
+}
+function scoreVelCurveApply(targets, o) {
+  const cv = SCORE_VEL_CURVES.find(c => c.k === o.curve) || SCORE_VEL_CURVES[0];
+  let b0 = Infinity, b1 = -Infinity;
+  targets.forEach(x => { b0 = Math.min(b0, x.beat); b1 = Math.max(b1, x.beat); });
+  const span = b1 - b0;
+  targets.forEach(x => {
+    const r = span > 0 ? (x.beat - b0) / span : 0;
+    let v = o.v0 + (o.v1 - o.v0) * cv.f(r);
+    if (o.jit > 0) v += (Math.random() * 2 - 1) * o.jit;
+    x.step.vel = Math.max(1, Math.min(127, Math.round(v)));
+  });
+}
+window.scoreVelCurveAsk = function() {
+  const old = document.getElementById('scoreVelCurveDlg');
+  if (old) old.remove();
+  let o = { curve: 'lin', v0: 40, v1: 110, jit: 0 };
+  try { Object.assign(o, JSON.parse(localStorage.getItem('ensemble_vel_curve') || '{}')); } catch (e) {}
+  const nSel = scoreVelCurveTargets('sel').length;
+  const tIdx = scoreVelCurveTrackIdx();
+  const nPick = scorePickedCount();
+  let mode = nSel >= 2 ? 'sel' : 'tracks';
+  const trLabel = nPick ? `${nPick} ausgewählte${nPick > 1 ? '' : 'r'} Track${nPick > 1 ? 's' : ''} ☑`
+    : (tIdx.length === 1 ? `Track ${tIdx[0] + 1}${scoreTracks[tIdx[0]].name ? ' „' + String(scoreTracks[tIdx[0]].name).replace(/[<>&]/g, '') + '“' : ''} (aktiv)` : 'alle Tracks');
+  const dlg = document.createElement('div');
+  dlg.id = 'scoreVelCurveDlg';
+  dlg.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto';
+  const bs = 'padding:10px;border-radius:8px;border:1px solid #4a5570;background:#2c3446;color:#fff;font-size:16px';
+  dlg.innerHTML = `<div style="background:#141a26;border:2px solid #7b4fe0;border-radius:12px;padding:16px;max-width:520px;width:100%;color:#fff;font-family:sans-serif;font-size:16px;line-height:1.4">
+    <div style="font-weight:700;margin-bottom:10px">⟋ Velocity-Kurve</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button data-mode="sel" ${nSel >= 2 ? '' : 'disabled'} style="${bs};flex:1;${nSel >= 2 ? '' : 'opacity:.4'}">Markierung<br><span style="font-size:13px;color:#ccd">${nSel} Noten</span></button>
+      <button data-mode="tracks" style="${bs};flex:1">Ganze Tracks<br><span style="font-size:13px;color:#ccd">${trLabel}</span></button>
+    </div>
+    <select id="vcCurve" style="${bs};width:100%;margin-bottom:10px">${SCORE_VEL_CURVES.map(c => `<option value="${c.k}">${c.n}</option>`).join('')}</select>
+    <canvas id="vcCanvas" width="480" height="150" style="width:100%;height:auto;background:#0b0f18;border-radius:8px;border:1px solid #333b50;margin-bottom:8px"></canvas>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:92px">Start</span><input id="vcV0" type="range" min="1" max="127" style="flex:1"><b id="vcV0n" style="width:34px;text-align:right"></b></label>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:92px">Ende</span><input id="vcV1" type="range" min="1" max="127" style="flex:1"><b id="vcV1n" style="width:34px;text-align:right"></b></label>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:92px">± Streuung</span><input id="vcJit" type="range" min="0" max="20" style="flex:1"><b id="vcJitn" style="width:34px;text-align:right"></b></label>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button data-act="swap" style="${bs}" title="Start und Ende tauschen">⇄</button>
+      <button data-act="cancel" style="${bs};flex:1;background:transparent;color:#ccd">Abbrechen</button>
+      <button data-act="ok" style="${bs};flex:1;background:#7b4fe0;border-color:#7b4fe0;font-weight:700">Anwenden</button>
+    </div>
+  </div>`;
+  document.body.appendChild(dlg);
+  const $ = id => dlg.querySelector('#' + id);
+  const cvs = $('vcCanvas'), ctx = cvs.getContext('2d');
+  function sync() {
+    $('vcCurve').value = o.curve; $('vcV0').value = o.v0; $('vcV1').value = o.v1; $('vcJit').value = o.jit;
+    $('vcV0n').textContent = o.v0; $('vcV1n').textContent = o.v1; $('vcJitn').textContent = o.jit;
+    dlg.querySelectorAll('[data-mode]').forEach(b => { b.style.borderColor = b.dataset.mode === mode ? '#7b4fe0' : '#4a5570'; b.style.borderWidth = b.dataset.mode === mode ? '3px' : '1px'; });
+    draw();
+  }
+  function draw() {
+    const W = cvs.width, H = cvs.height, P = 10;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#2a3145'; ctx.lineWidth = 1;
+    [0, 32, 64, 96, 127].forEach(v => { const y = H - P - (v / 127) * (H - 2 * P); ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke(); });
+    const cv = SCORE_VEL_CURVES.find(c => c.k === o.curve) || SCORE_VEL_CURVES[0];
+    const yOf = v => H - P - (v / 127) * (H - 2 * P);
+    ctx.strokeStyle = '#b89cff'; ctx.lineWidth = 3; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) { const x = i / 100, v = o.v0 + (o.v1 - o.v0) * cv.f(x); const px = P + x * (W - 2 * P); i ? ctx.lineTo(px, yOf(v)) : ctx.moveTo(px, yOf(v)); }
+    ctx.stroke();
+    if (o.jit > 0) {
+      ctx.fillStyle = 'rgba(184,156,255,.15)'; ctx.beginPath();
+      for (let i = 0; i <= 100; i++) { const x = i / 100, v = o.v0 + (o.v1 - o.v0) * cv.f(x) + o.jit; ctx.lineTo(P + x * (W - 2 * P), yOf(Math.min(127, v))); }
+      for (let i = 100; i >= 0; i--) { const x = i / 100, v = o.v0 + (o.v1 - o.v0) * cv.f(x) - o.jit; ctx.lineTo(P + x * (W - 2 * P), yOf(Math.max(1, v))); }
+      ctx.fill();
+    }
+    // Noten-Positionen als Punkte
+    const tg = scoreVelCurveTargets(mode);
+    if (tg.length) {
+      let b0 = Infinity, b1 = -Infinity;
+      tg.forEach(x => { b0 = Math.min(b0, x.beat); b1 = Math.max(b1, x.beat); });
+      const span = b1 - b0;
+      ctx.fillStyle = '#69ff47';
+      const seen = new Set();
+      tg.forEach(x => {
+        const r = span > 0 ? (x.beat - b0) / span : 0;
+        const k = Math.round(r * 400); if (seen.has(k)) return; seen.add(k);
+        const v = o.v0 + (o.v1 - o.v0) * cv.f(r);
+        ctx.beginPath(); ctx.arc(P + r * (W - 2 * P), yOf(v), 3.5, 0, 7); ctx.fill();
+      });
+    }
+  }
+  $('vcCurve').addEventListener('change', e => { o.curve = e.target.value; sync(); });
+  [['vcV0', 'v0'], ['vcV1', 'v1'], ['vcJit', 'jit']].forEach(([id, k]) => $(id).addEventListener('input', e => { o[k] = +e.target.value; sync(); }));
+  dlg.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) { if (ev.target === dlg) dlg.remove(); return; }
+    if (b.dataset.mode) { if (!b.disabled) { mode = b.dataset.mode; sync(); } return; }
+    if (b.dataset.act === 'swap') { [o.v0, o.v1] = [o.v1, o.v0]; sync(); return; }
+    if (b.dataset.act === 'cancel') { dlg.remove(); return; }
+    if (b.dataset.act === 'ok') {
+      const tg = scoreVelCurveTargets(mode);
+      dlg.remove();
+      try { localStorage.setItem('ensemble_vel_curve', JSON.stringify(o)); } catch (e) {}
+      if (!tg.length) { (typeof appFlashMsg === 'function') && appFlashMsg('Keine Noten gefunden'); return; }
+      scoreVelCurveApply(tg, o);
+      scoreRender();
+      scoreAutoSave();
+      const cv = SCORE_VEL_CURVES.find(c => c.k === o.curve);
+      (typeof appFlashMsg === 'function') && appFlashMsg(`Velocity ${cv ? cv.n.split(' (')[0] : ''}: ${tg.length} Noten ${o.v0}→${o.v1}`);
+    }
+  });
+  sync();
+};
 // Stummer Track: still, außer er wird allein über sein eigenes ▶ gespielt.
 // "▶☑ nur Auswahl" an: bei ▶ / ▶✦ klingen nur die ausgewählten Tracks
 // (Kästchen unter dem Schlüssel), auch wenn sie stumm geschaltet sind.
