@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v135-4</title>
+<title>Ensemble v135-5</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -3006,7 +3006,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v135-4</div>
+    <div class="splash-version">v135-5</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3226,7 +3226,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v135-4) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v135-5) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -4661,28 +4661,50 @@ class AudioEngine {
       try { await this.ctx.resume(); } catch (e) {}
       const t = this.ctx.currentTime;
       try { if (g) { g.cancelScheduledValues(t); g.setValueAtTime(0, t); } } catch (e) {}
-      try { this._warmLayers(); } catch (e) {}
-      try { if (g) { g.setValueAtTime(0, t + 0.15); g.linearRampToValueAtTime(1, t + 0.23); } } catch (e) {}
+      const warmed = this._warmLayers();
+      const hold = warmed ? 0.5 : 0.15;   // Anwärmen braucht etwas Zeit (Samples laden)
+      try { if (g) { g.setValueAtTime(0, t + hold); g.linearRampToValueAtTime(1, t + hold + 0.08); } } catch (e) {}
     })();
     try { await this._resuming; } finally { this._resuming = null; }
   }
-  // Jedes Layer-Preset einmal unhörbar anspielen (Ausgang steht noch auf 0)
+  // Jedes Layer-Preset unhörbar anspielen (Ausgang steht dabei auf 0): richtet
+  // die Kanäle samt Effekt-Wegen ein und lädt die Samples über den Tonumfang,
+  // damit der erste echte Ton nicht knackt. Liefert die Anzahl angewärmter Presets.
   _warmLayers() {
-    if (typeof layers === 'undefined' || !this.synths.length) return;
+    if (typeof layers === 'undefined' || !this.synths.length) return 0;
     const seen = new Set();
+    const PITCHES = [36, 43, 48, 55, 60, 64, 67, 72, 79, 84, 91];
     layers.forEach(l => {
       const k = l.sfIdx + ':' + l.presetIdx;
       if (seen.has(k) || !this.synths[l.sfIdx]?.ready) return;
       seen.add(k);
       // auf dem echten Kanal des Layers (live: Zahl, Noteneditor: Text)
-      [l.id, String(l.id)].forEach(id => {
+      [l.id, String(l.id)].forEach((id, j) => {
         try {
           this.ensureChannel(id, l.sfIdx, l.presetIdx);
-          this.playSync(60, id, l.sfIdx, l.presetIdx, 1, 0.01);
-          setTimeout(() => { try { this.stop(60, id); } catch (e) {} }, 90);
+          (j === 0 ? PITCHES : [60]).forEach(m => {
+            this.playSync(m, id, l.sfIdx, l.presetIdx, 100, 0.01);
+            setTimeout(() => { try { this.stop(m, id); } catch (e) {} }, 120);
+          });
         } catch (e) {}
       });
     });
+    this._warmedOnce = seen.size > 0 || this._warmedOnce;
+    return seen.size;
+  }
+  // Nach dem Start (SF2s geladen, Layer wiederhergestellt): einmal anwärmen.
+  // Läuft die Audio-Ausgabe schon, kurz stumm schalten; sonst übernimmt das
+  // sanfte Fortsetzen bei der ersten Berührung.
+  warmAfterStart() {
+    if (!this.ctx || this.ctx.state !== 'running' || this._resuming) return;
+    const g = this.masterGain?.gain;
+    const t = this.ctx.currentTime;
+    try { if (g) { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.02); } } catch (e) {}
+    setTimeout(() => {
+      const n = this._warmLayers();
+      const t2 = this.ctx.currentTime;
+      try { if (g) { g.setValueAtTime(0, t2 + (n ? 0.5 : 0)); g.linearRampToValueAtTime(1, t2 + (n ? 0.58 : 0.08)); } } catch (e) {}
+    }, 30);
   }
 
   // ── SF2 laden: erzeugt eine eigene Synth-Instanz ──────────────
@@ -20767,6 +20789,8 @@ function autoRestoreSession() {
   // Wurden Layer angelegt, gilt der Restore als erfolgreich (sonst legt loadFile
   // zusätzlich einen Default-Layer an).
   if (!layers.length) return false;
+  // Layer-Kanäle und Samples vorab anwärmen (gegen das Knacken beim ersten Ton)
+  setTimeout(() => { try { engine.warmAfterStart(); } catch (e) {} }, 300);
   const infoEl = document.getElementById('sessionInfo');
   if (infoEl) {
     infoEl.textContent = '✓ Letzte Konfiguration wiederhergestellt';
