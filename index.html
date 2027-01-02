@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v137</title>
+<title>Ensemble v137-1</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -3024,7 +3024,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v137</div>
+    <div class="splash-version">v137-1</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3248,7 +3248,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v137) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v137-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -4830,11 +4830,36 @@ class AudioEngine {
     const key = `${layerId}_${presetIdx}`;
     if (sfObj.channels.has(key)) return sfObj.channels.get(key);
 
-    let ch = sfObj.nextCh;
-    if (ch === 9) ch = 10;                  // CH9 = immer Drums → überspringen
-    sfObj.nextCh = (ch + 1) % 16;
-    if (sfObj.nextCh === 9) sfObj.nextCh = 10;
+    // Freien Kanal suchen. Früher wurde reihum vergeben und nach 15 Kanälen
+    // wieder vorn angefangen → ab dem 16. Layer auf derselben SF2 teilten sich
+    // zwei Layer einen Kanal (z. B. Violine spielte plötzlich „Pizzicato“).
+    // Jetzt: Kanäle von Layern, die es nicht mehr gibt (oder die ein anderes
+    // Preset haben), werden frei; reichen 0–15 nicht, kommen neue Kanäle dazu
+    // (SpessaSynth addNewChannel → 16, 17, …). Kanal 9 (Drums) bleibt frei.
+    const live = new Set();
+    if (typeof layers !== 'undefined') layers.forEach(l => { if (l.sfIdx === sfIdx) live.add(`${l.id}_${l.presetIdx}`); });
+    const used = new Set();
+    [...sfObj.channels.entries()].forEach(([k, c]) => {
+      if (live.size && !live.has(k)) { sfObj.channels.delete(k); sfObj.chProgKey.delete(c); return; }
+      used.add(c);
+    });
+    let ch = -1;
+    for (let c = 0; c < 256; c++) {
+      if (c % 16 === 9 || used.has(c)) continue;
+      if (c >= 16 && !(sfObj.synth && typeof sfObj.synth.addNewChannel === 'function')) break;
+      ch = c; break;
+    }
+    if (ch < 0) {   // ohne addNewChannel: alter Notbehelf (reihum)
+      ch = sfObj.nextCh; if (ch === 9) ch = 10;
+      sfObj.nextCh = (ch + 1) % 16; if (sfObj.nextCh === 9) sfObj.nextCh = 10;
+    }
+    sfObj.chCount = sfObj.chCount || 16;
+    while (ch >= sfObj.chCount) {
+      try { sfObj.synth.addNewChannel(); } catch (e) { console.warn('addNewChannel', e); }
+      sfObj.chCount++;
+    }
     sfObj.channels.set(key, ch);
+    sfObj.chProgKey.delete(ch);
 
     this._setProgramOnChannel(sfIdx, ch, presetIdx);
     return ch;
