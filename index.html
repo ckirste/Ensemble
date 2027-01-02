@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v135-6</title>
+<title>Ensemble v137</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -1950,6 +1950,20 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 #scoreTracksContainer::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 .score-track-unit{margin-bottom:0px;background:#ffffff;border:1px solid white;border-radius:6px;overflow:auto;
                   display:block;width:100%;min-width:100%}
+.score-midi-pad { flex-shrink:0; width:100%; margin-top:auto; background:var(--panel); border-top:1px solid #333; }
+.score-midi-pad .smp-head { display:flex; align-items:center; gap:8px; padding:3px 10px; background:#111827; border-bottom:1px solid var(--border); min-height:28px; font-size:.6rem; color:var(--dim); }
+.score-midi-pad .smp-head b { color:var(--accent3); letter-spacing:.12em; text-transform:uppercase; font-size:.52rem; }
+.score-midi-pad .smp-head .smp-st { flex:1; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.score-midi-pad .smp-head .smp-st.ok { color:#69ff47; }
+.score-midi-pad .smp-grid { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:6px; padding:8px; }
+.score-midi-pad .smp-btn { height:96px; background:#fff; color:#000; border:2px solid #c9c9d6; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; font-size:2.6rem; font-family:Georgia,'Times New Roman',serif; line-height:1; touch-action:manipulation; }
+.score-midi-pad .smp-btn { min-width:0; overflow:hidden; }
+.score-midi-pad .smp-btn svg { height:76px; width:auto; max-width:100%; }
+.score-midi-pad .smp-btn.smp-rest svg { height:64px; }
+.score-midi-pad .smp-btn.active { border-color:var(--sel-purple, #7b4fe0); box-shadow:0 0 0 3px var(--sel-purple, #7b4fe0); }
+.score-midi-pad .smp-btn.smp-rest { background:#f1ecff; }
+.score-midi-pad .smp-btn.smp-del { background:#ffe9ec; font-family:sans-serif; font-size:2rem; }
+.score-midi-pad .smp-btn:active { transform:scale(.96); }
 .score-piano-wrap {
   flex-shrink: 0;
   width: 100%;
@@ -2438,6 +2452,10 @@ body.light-mode #qz-chord-overlay td { color: var(--text) !important; border-col
 .score-bar-line.rep-start-line::before, .score-print-barline.rep-start-line::before{left:6px}
 /* 8va / 8vb-Klammer */
 .score-ottava{position:absolute;height:9px;pointer-events:none;z-index:55;box-sizing:border-box}
+.score-volta{position:absolute;top:48px;height:14px;border-left:1.5px solid #000;border-top:1.5px solid #000;pointer-events:none;z-index:55;box-sizing:border-box}
+.score-volta-closed{border-right:1.5px solid #000}
+.score-volta-label{position:absolute;left:4px;top:1px;font:bold 13px Georgia,'Times New Roman',serif;color:#000;line-height:1;white-space:nowrap}
+.score-volta.volta-cont{border-left:none}
 .score-ottava-up{border-top:1.5px dashed #000;border-right:1.5px solid #000}
 .score-ottava-down{border-bottom:1.5px dashed #000;border-right:1.5px solid #000}
 .score-ottava-label{position:absolute;left:0;font:italic bold 13px Georgia,'Times New Roman',serif;color:#000;background:#fff;padding-right:3px;line-height:1;white-space:nowrap}
@@ -3006,7 +3024,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v135-6</div>
+    <div class="splash-version">v137</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3127,6 +3145,7 @@ input[type=range]::-webkit-slider-thumb {
                 <ul>
                   <li><b>✋ Std:</b> Step antippen, dann im Bearbeitungsfeld Tonhöhe, Notenwert usw. wählen.</li>
                   <li><b>🎹 Klav:</b> Cursor setzen und auf der Klaviatur spielen. Jede Note wird an der Cursor-Stelle eingetragen.</li>
+                  <li><b>🎛 MIDI:</b> Keyboard per USB (OTG-Adapter) anschließen, Cursor setzen und spielen. Statt der Klaviatur erscheinen große Knöpfe: <b>Notenwert</b>, <b>Pause</b> (fügt eine Pause ein), <b>·</b> punktiert und <b>⌫</b> (letzte Note löschen). Mehrere Tasten gleichzeitig angeschlagen = Akkord. Velocity wird nicht übernommen.</li>
                   <li><b>☝ Touch:</b> Direkt auf die Notenlinien setzen. <b>Lange drücken</b> (ca. ⅓ s) setzt eine Note, <b>kurz tippen</b> setzt den Cursor, <b>wischen</b> scrollt.</li>
                 </ul>
               </li>
@@ -3134,6 +3153,8 @@ input[type=range]::-webkit-slider-thumb {
               <li><b>↶ ↷</b> Rückgängig und Wiederholen (Strg+Z / Strg+Y).</li>
               <li><b>▤</b> Kompakt-Ansicht, <b>⛶</b> Vollbild für den Editor, <b>⇆</b> alle Tracks gemeinsam scrollen.</li>
               <li><b>VEL</b> zeigt den Velocity-Regler (Lautstärke je Note), <b>✎</b> malt Velocity während der Wiedergabe, <b>GT</b> zeigt das Gate (Notenlänge, z. B. Staccato).</li>
+              <li><b>📂 MusicXML laden:</b> 📂 nimmt auch <b>.musicxml / .xml / .mxl</b> (z. B. aus MuseScore, IMSLP, PlayScore, Audiveris). Danach wählen: <b>Ersetzen</b> oder <b>als neue Tracks dazu</b>. Jede Notenzeile wird ein Track, mehrere Stimmen werden Stimmen. Was nicht übernommen wird (z. B. Akkordsymbole), steht im Dialog. <b>💾</b> speichert wahlweise als <b>MusicXML</b>.</li>
+              <li><b>1.⌐ / 2.⌐ Häuser:</b> Steps in den Takten des Hauses markieren → <b>1.⌐</b> bzw. <b>2.⌐</b> (nochmal = weg). Beim Abspielen klingt das 1. Haus im ersten, das 2. Haus im zweiten Durchgang. Das 1. Haus endet mit <b>:|</b>.</li>
               <li><b>⟋ Velocity-Kurve:</b> Steps markieren (auch über mehrere Tracks) oder ganze Tracks nehmen (Kästchen ☑ unter dem Schlüssel, sonst der aktive Track) → Kurve wählen (linear, quadratisch, gespiegelt quadratisch, S-Kurve, Bogen, Tal), Start- und End-Velocity einstellen. Die Kurve richtet sich nach der Zeit, nicht nach der Anzahl der Noten. <b>± Streuung</b> macht es lebendiger. Rückgängig mit ↶.</li>
             </ul>
           </details>
@@ -3227,7 +3248,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v135-6) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v137) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -3760,6 +3781,7 @@ input[type=range]::-webkit-slider-thumb {
             <option value="std">✋ Std</option>
             <option value="kb">🎹 Klav</option>
             <option value="touch">☝ Touch</option>
+            <option value="midi">🎛 MIDI</option>
           </select>
           <button class="score-btn" id="velToggleBtn" onclick="window.toggleVelSidebar()" title="Velocity-Slider ein/aus">VEL</button>
           <button class="score-btn" id="velPaintBtn" onclick="window.toggleVelPaint()" title="Malen während Wiedergabe">✎</button>
@@ -3769,11 +3791,11 @@ input[type=range]::-webkit-slider-thumb {
           <button class="score-btn"        id="scorePlayCursorBtn" onclick="scoreStartPlayCursor()"   title="Alle Tracks ab Cursor">▶✦</button>
           <button class="score-btn"        id="scorePlayPickedBtn" onclick="scoreTogglePlayPicked()"  title="Nur ausgewählte Tracks abspielen (Kästchen unter dem Schlüssel) — gilt für ▶ und ▶✦">▶☑</button>
           <button class="score-btn"        id="scoreStopBtn"       onclick="scoreStopPlay()"          title="Stop" style="display:none">■</button>
-          <button class="score-btn" onclick="scoreSaveAsk()" title="Als JSON speichern (Name abfragen)">💾</button>
-          <button class="score-btn" onclick="scoreImportJSON()" title="JSON laden">📂</button>
+          <button class="score-btn" onclick="scoreSaveAsk()" title="Speichern als Ensemble-JSON oder MusicXML (Name abfragen)">💾</button>
+          <button class="score-btn" onclick="scoreImportJSON()" title="Noten laden: Ensemble-JSON oder MusicXML (.musicxml, .xml, .mxl)">📂</button>
           <button class="score-btn" onclick="scoreAppendJSON()" title="JSON anhängen: Noten hinten an die vorhandenen Tracks anfügen oder als neue Tracks dazunehmen">📂+</button>
           <input type="file" id="scoreAppendInput" accept=".json" style="display:none">
-          <input type="file" id="scoreImportInput" accept=".json" style="display:none">
+          <input type="file" id="scoreImportInput" accept=".json,.xml,.musicxml,.mxl,application/json,application/xml,text/xml" style="display:none">
           <button class="score-btn" onclick="scoreOpenPrintPreview()" title="Druckvorschau">🖨</button>
           <div class="score-metro-ctrl">
             <span class="score-metro-lbl">♩</span>
@@ -3813,6 +3835,8 @@ input[type=range]::-webkit-slider-thumb {
               <button class="score-ctrl-btn" onclick="scoreSelToggleHidden()" title="Pause unsichtbar (z. B. Auftakt) — zählt beim Abspielen weiter mit (nochmal = sichtbar)">👻</button>
               <button class="score-ctrl-btn" onclick="scoreSelToggleRepeat('start')" title="Wiederholung: Anfang (𝄆) am Takt der Auswahl (nochmal = aufheben)">|:</button>
               <button class="score-ctrl-btn" onclick="scoreSelToggleRepeat('end')" title="Wiederholung: Ende (𝄇) am Takt der Auswahl (nochmal = aufheben)">:|</button>
+              <button class="score-ctrl-btn" onclick="scoreSelToggleVolta(1)" title="1. Haus über die Takte der Auswahl (nochmal = aufheben)">1.⌐</button>
+              <button class="score-ctrl-btn" onclick="scoreSelToggleVolta(2)" title="2. Haus über die Takte der Auswahl (nochmal = aufheben)">2.⌐</button>
               <button class="score-ctrl-btn" id="scoreTupletBtn" onclick="scoreSelMakeTuplet()" title="Auswahl zu N-tole zusammenfassen" style="display:none">÷n</button>
               <button class="score-ctrl-btn" id="scoreExplodeBtn" onclick="scoreSelExplodeTuplet()" title="N-tole auflösen" style="display:none">÷✕</button>
               <button class="score-ctrl-btn" id="scoreSelAddStepAfterBtn" onclick="scoreSelInsertStepAfter()" title="Einen Step nach der Auswahl einfügen" style="display:none">+S▸</button>
@@ -3863,6 +3887,8 @@ input[type=range]::-webkit-slider-thumb {
                 <div class="keyboard" id="scoreKb" style="position:relative;height:130px"></div>
               </div>
             </div>
+            <!-- MIDI-Eingabe: große Notenwert-Knöpfe statt Klaviatur -->
+            <div class="score-midi-pad" id="scoreMidiPad" style="display:none"></div>
           </div>
         </div>
       </div>
@@ -10962,7 +10988,7 @@ function scoreAlignFirstNotes(container) {
   const dx = need + 3;
   timelines.forEach(t => {
     (t._scoreFirstCol?.els || []).forEach(el => { el.style.marginLeft = `${dx + (+el.dataset.repGap || 0)}px`; });
-    t.querySelectorAll(':scope > .score-bar-line, :scope > .score-ottava').forEach(b => {
+    t.querySelectorAll(':scope > .score-bar-line, :scope > .score-ottava, :scope > .score-volta').forEach(b => {
       b.style.left = `${(parseFloat(b.style.left) || 0) + dx}px`;
       if (b.dataset.x !== undefined) b.dataset.x = (parseFloat(b.dataset.x) || 0) + dx;
     });
@@ -11191,6 +11217,70 @@ function scoreOttavaMap(pMap, ott) {
 // aufeinanderfolgende Steps einer Stimme mit gleichem ottava-Wert zeichnen.
 // Liegen direkt in der Timeline (x = Summe der Step-Breiten); der Abstand vor
 // der ersten Note wird in scoreAlignFirstNotes mitverschoben.
+// Häuser-Klammern über den Takten (1. / 2. Ende). Geschlossen (Haken rechts),
+// wenn das Haus mit :| endet. dataset.x/w für den Druck (wie 8va).
+function scoreDrawVoltaBrackets(track, timeline) {
+  const marks = scoreVoltaMarks();
+  if (!marks.size) return;
+  const rep = scoreRepeatMarks();
+  const els = [];
+  timeline.querySelectorAll(':scope > .score-step').forEach(el => { els[+el.dataset.sidx] = el; });
+  const ms = scoreStepMeasures(track, track.data);
+  const mx = {};  // Takt → [x0, x1]
+  let x = 0;
+  (track.data || []).forEach((st, i) => {
+    const el = els[i];
+    const ml = parseFloat(el?.style.marginLeft) || 0, w = parseFloat(el?.style.width) || 0, mr = parseFloat(el?.style.marginRight) || 0;
+    const m = ms[i];
+    if (!mx[m]) mx[m] = [x + ml - (+el?.dataset.repGap || 0), 0];
+    x += ml + w + mr;
+    mx[m][1] = x;
+  });
+  const measures = Object.keys(mx).map(Number).sort((a, b) => a - b);
+  let run = null;
+  const flush = () => {
+    if (!run) return;
+    const b = document.createElement('div');
+    b.className = 'score-volta' + (rep.end.has(run.m1) ? ' score-volta-closed' : '');
+    const x0 = run.x0 + 3, w = Math.max(20, run.x1 - run.x0 - 7);
+    b.dataset.x = x0; b.dataset.w = w;
+    b.style.left = `${x0}px`; b.style.width = `${w}px`;
+    b.style.top = `${run.top}px`;
+    const lbl = document.createElement('span');
+    lbl.className = 'score-volta-label';
+    lbl.textContent = run.n + '.';
+    b.appendChild(lbl);
+    timeline.appendChild(b);
+    run = null;
+  };
+  // Höhe: knapp über der obersten Notenlinie (y 70), bei hohen Tönen bzw.
+  // Hälsen nach oben entsprechend höher. Linien-Abstand 10 px (5 px je Stufe).
+  const topLineDia = track.clef === 'bass' ? 5 + 3 * 7 : 3 + 5 * 7;   // A3 bzw. F5
+  const diaOf = p => { const mm = /^([A-G])[#b]?(-?\d+)$/.exec(p || ''); return mm ? 'CDEFGAB'.indexOf(mm[1]) + 7 * +mm[2] : null; };
+  const minY = {};
+  (track.data || []).forEach((st, i) => {
+    if (st.rest || track.drum) return;
+    const m = ms[i];
+    const ns = st.subdivision > 1 ? (st.subNotes || []).flatMap(x => x.rest ? [] : scoreSubNotesOf(x)) : (st.notes || []);
+    ns.forEach(n => {
+      const d = diaOf(n.p); if (d == null) return;
+      const y = 70 - (d - topLineDia) * 5;                  // Mitte des Kopfs
+      const stemUp = d < topLineDia - 4 && st.len !== '1n';  // unter der Mittellinie: Hals nach oben
+      const top = stemUp ? y - 35 : y - 6;
+      minY[m] = Math.min(minY[m] ?? 70, top);
+    });
+  });
+  measures.forEach(m => {
+    const n = marks.get(m);
+    if (run && (n !== run.n || m !== run.m1 + 1)) flush();
+    if (!n) return;
+    const yTop = minY[m] ?? 70;
+    if (!run) run = { n, x0: mx[m][0], x1: mx[m][1], m1: m, yTop };
+    else { run.x1 = mx[m][1]; run.m1 = m; run.yTop = Math.min(run.yTop, yTop); }
+    run.top = Math.max(2, Math.min(70, run.yTop) - 6 - 14);
+  });
+  flush();
+}
 function scoreDrawOttavaBrackets(track, timeline, pMapBase) {
   const voices = [];
   const mainEls = [];
@@ -11507,6 +11597,7 @@ let scorePlayK       = [];   // Position in der Abspielfolge je Track
 let scorePlayT0      = 0;    // Start-Schlag (in der Abspielfolge)
 let scoreKbInput     = false;
 let scoreTouchInput  = false; // Touch-Eingabe (nutzt Cursor wie die Klaviatur-Eingabe)
+let scoreMidiInput   = false; // MIDI-Eingabe (externes Keyboard, nutzt Cursor wie die Klaviatur)
 let scoreTouchAcc    = null;  // einmaliges Vorzeichen für die nächste Note: '#','b','n'
 let scoreTouchChord  = false; // an: Ton zum Step hinzufügen statt Tonhöhe ändern
 let scoreTouchGrace  = false; // an: Vorschlag vor die angetippte Note setzen
@@ -12526,6 +12617,7 @@ function scoreRenderToolbar() {
     btn.addEventListener('click', () => scoreSetLen(v));
     wrap.appendChild(btn);
   });
+  try { if (scoreMidiInput) scoreRenderMidiPad(); } catch (e) {}
 }
 window.scoreSetLen = function(v) {
   // Wenn gerade Steps markiert sind: Notenwert für die ganze Selektion setzen,
@@ -12554,6 +12646,7 @@ document.getElementById('scoreToolRest')?.addEventListener('change', function() 
 });
 document.getElementById('scoreToolDot')?.addEventListener('change', function() {
   scoreTool.dot = this.checked;
+  try { if (scoreMidiInput) scoreRenderMidiPad(); } catch (e) {}
   try { localStorage.setItem('ensemble_scoretool', JSON.stringify(scoreTool)); } catch(e) {}
   // Wie bei der Notenwert-Palette: bei aktiver Selektion auf alle markierten Steps anwenden
   if (scoreSelection.size > 0) {
@@ -12991,6 +13084,43 @@ function scoreRepeatMarks() {
   });
   return { start, end };
 }
+// Häuser (1./2. Ende): am ersten Step eines Takts gespeichert (st.volta = 1, 2 …),
+// wandern also wie die Wiederholungszeichen mit. Gilt für ALLE Tracks.
+// Liefert Map Takt → Nummer.
+function scoreVoltaMarks() {
+  const out = new Map();
+  scoreTracks.forEach(t => {
+    const ms = scoreStepMeasures(t, t.data);
+    (t.data || []).forEach((st, i) => { if (st.volta && !out.has(ms[i])) out.set(ms[i], +st.volta); });
+  });
+  return out;
+}
+// Haus n für die Takte der Auswahl (vom ersten bis zum letzten Step) umschalten
+window.scoreSelToggleVolta = function(n) {
+  const tg = scoreRepTargets();
+  if (!tg.length) { if (typeof appFlashMsg === 'function') appFlashMsg('Erst Steps in den Takten des Hauses markieren'); return; }
+  const tr = scoreTracks[tg[0].ti];
+  const ms = scoreStepMeasures(tr, tr.data);
+  const inRef = tg.filter(o => o.ti === tg[0].ti);
+  const M1 = ms[inRef[0].si], M2 = ms[inRef[inRef.length - 1].si];
+  const marks = scoreVoltaMarks();
+  let all = true;
+  for (let m = M1; m <= M2; m++) if (marks.get(m) !== n) all = false;
+  scoreHistCommit?.();
+  // vorhandene Häuser in diesen Takten überall entfernen
+  scoreTracks.forEach(t => {
+    const mm = scoreStepMeasures(t, t.data);
+    t.data.forEach((st, i) => { if (mm[i] >= M1 && mm[i] <= M2) delete st.volta; });
+  });
+  if (!all) {
+    for (let m = M1; m <= M2; m++) {
+      const si = ms.indexOf(m);
+      if (si >= 0) tr.data[si].volta = n;
+    }
+  }
+  scoreRender();
+  (typeof appFlashMsg === 'function') && appFlashMsg(all ? `${n}. Haus entfernt` : `${n}. Haus: Takt ${M1}${M2 > M1 ? '–' + M2 : ''}`);
+};
 // Ziel-Steps: Auswahl, sonst aktiver Step → [{ti, si}]
 function scoreRepTargets() {
   const out = [];
@@ -13840,6 +13970,7 @@ totalX += stepW;
       }
     }
     try { scoreDrawOttavaBrackets(track, timeline, pMap); } catch (err) { console.error('8va-Klammer fehlgeschlagen', err); }
+    try { scoreDrawVoltaBrackets(track, timeline); } catch (err) { console.error('Häuser fehlgeschlagen', err); }
     // Sekunden zwischen Stimmen ausweichen + Vorzeichen staffeln (eigener try:
     // ein Fehler hier darf das Zeichnen des Tracks nicht abbrechen)
     try {
@@ -14954,14 +15085,14 @@ function scoreRenderEditor(tIdx, sIdx) {
   container.style.display = 'inline-flex';
   container.innerHTML = ''; // leeren
   // Scrollposition der Leiste merken: bei jedem Knopf (z. B. ◂ links) wird die
-  // Leiste neu aufgebaut und sprang dabei an den Anfang zurück. Für denselben
-  // Step bleibt sie jetzt stehen; bei einem anderen Step beginnt sie vorn.
+  // Leiste neu aufgebaut und sprang dabei an den Anfang zurück. Sie bleibt jetzt
+  // je Track stehen — auch wenn ein anderer Step aktiv wird (z. B. „+Step danach“).
   const edMem = window._scoreEdScroll;
-  const keepX = (edMem && edMem.t === tIdx && edMem.s === sIdx) ? edMem.x : 0;
-  if (!edMem || edMem.t !== tIdx || edMem.s !== sIdx) window._scoreEdScroll = { t: tIdx, s: sIdx, x: 0 };
+  const keepX = (edMem && edMem.t === tIdx) ? edMem.x : 0;
+  if (!edMem || edMem.t !== tIdx) window._scoreEdScroll = { t: tIdx, x: 0 };
   container.onscroll = () => {
     const m = window._scoreEdScroll;
-    if (m && m.t === tIdx && m.s === sIdx) m.x = container.scrollLeft;
+    if (m && m.t === tIdx) m.x = container.scrollLeft;
   };
 
   // Notenwert-Buttons (kompakt)
@@ -15290,7 +15421,18 @@ try { scoreApplyCompact(localStorage.getItem(SCORE_COMPACT_KEY) === '1'); } catc
 window.scoreSetInputMode = function(mode) {
   const wasKb = scoreKbInput;
   scoreTouchInput = mode === 'touch';
-  scoreKbInput    = mode === 'kb' || mode === 'touch';
+  scoreMidiInput  = mode === 'midi';
+  scoreKbInput    = mode === 'kb' || mode === 'touch' || mode === 'midi';
+  // MIDI: Klaviatur ausblenden, große Notenwert-Knöpfe zeigen, Gerät verbinden
+  const pw = document.getElementById('scorePianoWrap');
+  if (pw) pw.style.display = scoreMidiInput ? 'none' : '';
+  const mp = document.getElementById('scoreMidiPad');
+  if (mp) mp.style.display = scoreMidiInput ? '' : 'none';
+  if (scoreMidiInput) {
+    scoreRenderMidiPad();
+    try { if (!midiAccess && typeof initMidi === 'function') initMidi().finally(() => setTimeout(scoreRenderMidiPad, 100)); } catch (e) {}
+    setTimeout(scoreRenderMidiPad, 1200);
+  }
   const sel = document.getElementById('scoreInputModeSel');
   if (sel) { sel.value = mode; sel.classList.toggle('active', mode !== 'std'); }
   const tp = document.getElementById('scoreTouchPanel');
@@ -15315,6 +15457,104 @@ window.scoreSetInputMode = function(mode) {
 window.scoreToggleKbInput = function() {
   scoreSetInputMode(scoreKbInput && !scoreTouchInput ? 'std' : 'kb');
 };
+
+// ── MIDI-Eingabe ───────────────────────────────────────────────
+// Externes Keyboard: jede Taste = Note an der Cursor-Stelle (wie die Klaviatur),
+// mit dem gewählten Notenwert. Tasten, die gedrückt werden, während noch eine
+// andere gehalten wird, kommen als Akkordton zur gerade eingegebenen Note.
+// Velocity wird nicht übernommen. Große Knöpfe: Notenwert, Pause, Punkt, ⌫.
+const scoreMidiHeld = new Set();
+let scoreMidiLast = null;   // {step} — zuletzt per MIDI eingegebene Note (für Akkorde)
+const SCORE_MIDI_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+window.scoreMidiNoteHook = function(midi, on) {
+  if (!scoreMidiInput) return false;
+  if (!on) { scoreMidiHeld.delete(midi); return true; }
+  const held = scoreMidiHeld.size > 0;
+  scoreMidiHeld.add(midi);
+  const cur = scoreCursor;
+  const last = scoreMidiLast;
+  const track = cur && scoreTracks[cur.tIdx];
+  // nur fast gleichzeitig angeschlagene Tasten (< 150 ms) gelten als Akkord —
+  // legato gespielte Melodien (Taste noch gehalten) bleiben einzelne Noten
+  if (held && last && performance.now() - last.t < 150 && track && track.data[cur.sIdx - 1] === last.step && !last.step.rest) {
+    // Akkordton zur eben eingegebenen Note
+    const st = last.step;
+    if (track.drum) {
+      if (!st.notes.some(n => +n.dn === midi)) st.notes.push({ p: SCORE_DRUM_P, a: null, dn: midi });
+    } else {
+      const { p, a } = midiToNoteInKey(midi, track.key ?? 'C-Dur', track.clef ?? 'treble');
+      if (!st.notes.some(n => noteToMidi(n.p, n.a) === midi)) st.notes.push({ p, a });
+    }
+    scoreRender();
+    scoreAutoSave?.();
+    return true;
+  }
+  const name = SCORE_MIDI_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+  if (scoreKbNoteInput(name)) {
+    const c = scoreCursor, t = c && scoreTracks[c.tIdx];
+    scoreMidiLast = t ? { step: t.data[c.sIdx - 1], t: performance.now() } : null;
+    scoreAutoSave?.();
+  }
+  return true;
+};
+// Pause mit dem gewählten Notenwert an der Cursor-Stelle einfügen
+function scoreMidiInsertRest() {
+  if (!scoreCursor) { if (!scoreTracks[0]) return; scoreCursor = { tIdx: 0, sIdx: scoreTracks[0].data.length }; }
+  const { tIdx, sIdx } = scoreCursor;
+  const track = scoreTracks[tIdx];
+  if (!track) return;
+  scoreHistCommit?.();
+  track.data.splice(sIdx, 0, { notes: [{ p: 'B4', a: null }], len: scoreTool.len, rest: true, dot: scoreTool.dot });
+  scoreCursor = { tIdx, sIdx: sIdx + 1 };
+  scoreMidiLast = null;
+  scoreRender();
+  scoreAutoSave?.();
+}
+// Step vor dem Cursor löschen (Vertipper)
+function scoreMidiBackspace() {
+  const c = scoreCursor;
+  const track = c && scoreTracks[c.tIdx];
+  if (!track || c.sIdx <= 0) return;
+  scoreHistCommit?.();
+  track.data.splice(c.sIdx - 1, 1);
+  scoreCursor = { tIdx: c.tIdx, sIdx: c.sIdx - 1 };
+  scoreMidiLast = null;
+  scoreRender();
+  scoreAutoSave?.();
+}
+function scoreRenderMidiPad() {
+  const pad = document.getElementById('scoreMidiPad');
+  if (!pad || !scoreMidiInput) return;
+  let st = 'kein MIDI-Gerät – Keyboard per USB anschließen', ok = false;
+  try {
+    if (midiAccess) {
+      const ins = [...midiAccess.inputs.values()].filter(i => activeMidiInputs.has(i.id));
+      if (ins.length) { st = '● ' + ins.map(i => i.name).join(', '); ok = true; }
+    } else if (!navigator.requestMIDIAccess) st = 'Web MIDI wird von diesem Browser nicht unterstützt';
+  } catch (e) {}
+  const vals = ['1n','2n','4n','8n','16n','32n','64n'];
+  const titles = { '1n':'Ganze','2n':'Halbe','4n':'Viertel','8n':'Achtel','16n':'16tel','32n':'32tel','64n':'64tel' };
+  pad.innerHTML = `<div class="smp-head"><b>🎛 MIDI-Eingabe</b><span>Notenwert wählen, auf dem Keyboard spielen</span><span class="smp-st${ok ? ' ok' : ''}">${st}</span></div>
+    <div class="smp-grid">
+      ${vals.map(v => `<button class="smp-btn${scoreTool.len === v ? ' active' : ''}" data-v="${v}" title="${titles[v]}">${noteIcons[v]}</button>`).join('')}
+      <button class="smp-btn smp-rest" data-a="rest" title="Pause mit dem gewählten Notenwert einfügen">${restIcons[scoreTool.len] || '𝄽'}</button>
+      <button class="smp-btn${scoreTool.dot ? ' active' : ''}" data-a="dot" title="Punktiert (für die nächsten Noten)" style="font-size:2.2rem">●</button>
+      <button class="smp-btn smp-del" data-a="del" title="Letzte Note vor dem Cursor löschen">⌫</button>
+    </div>`;
+  pad.onclick = ev => {
+    const b = ev.target.closest('.smp-btn');
+    if (!b) return;
+    if (b.dataset.v) { scoreSetLen(b.dataset.v); scoreRenderMidiPad(); return; }
+    if (b.dataset.a === 'rest') { scoreMidiInsertRest(); return; }
+    if (b.dataset.a === 'del') { scoreMidiBackspace(); return; }
+    if (b.dataset.a === 'dot') {
+      const cb = document.getElementById('scoreToolDot');
+      if (cb) { cb.checked = !scoreTool.dot; cb.dispatchEvent(new Event('change')); }
+      else scoreTool.dot = !scoreTool.dot;
+      scoreRenderMidiPad();
+    }
+  };
+}
 
 // Wird von buildKb() aufgerufen — hooked in bestehende Keyboard-Events
 // Notennamen aus Keyboard parsen: 'C#4' → {p:'C4', a:'#'}
@@ -15743,6 +15983,7 @@ function scoreBeatOfStep(track, sIdx) {
 // alle Tracks springen gemeinsam und bleiben synchron, auch kürzere Tracks.
 function scoreBuildPlayPlan(list) {
   const marks = scoreRepeatMarks();
+  const volta = scoreVoltaMarks();
   if (!marks.end.size || !list.length) return null;
   const info = list.map(({ track }) => {
     const ms = scoreStepMeasures(track, track.data);
@@ -15758,13 +15999,19 @@ function scoreBuildPlayPlan(list) {
   const mStart = m => ref.byM[m] ? ref.beats[ref.byM[m][0]] : ref.total;
   const mLen   = m => Math.max(0, mStart(m + 1) - mStart(m));
   // Taktfolge
+  // Häuser: Takte mit Haus n klingen nur im n-ten Durchgang; das :| im
+  // 1. Haus springt zurück, das 2. Haus (ohne :|) führt weiter.
   const seq = []; const done = new Set();
-  let m = 1, back = 1;
+  let m = 1, back = 1, pass = 1, inVolta = false;
   while (m <= ref.last && seq.length < 5000) {
     if (marks.start.has(m)) back = m;
+    const v = volta.get(m);
+    if (v && v !== pass) { m++; continue; }          // Haus gehört zu einem anderen Durchgang
+    if (!v && inVolta) { pass = 1; back = m; }       // nach den Häusern geht es normal weiter
+    inVolta = !!v;
     seq.push(m);
-    if (marks.end.has(m) && !done.has(m)) { done.add(m); m = back; continue; }
-    if (marks.end.has(m)) back = m + 1;
+    if (marks.end.has(m) && !done.has(m)) { done.add(m); pass = v ? v + 1 : 2; inVolta = false; m = back; continue; }
+    if (marks.end.has(m)) { back = m + 1; pass = 1; }
     m++;
   }
   // Start-Schlag jedes Takt-Durchgangs
@@ -16605,6 +16852,10 @@ window.scoreSaveAsk = function() {
     <input id="scoreSaveName" type="text" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px;font-size:18px;border-radius:8px;border:1px solid #4a5570;background:#0d111a;color:#fff">
     ${title ? `<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><input id="scoreSaveUseTitle" type="checkbox" style="width:22px;height:22px"> Titel verwenden („${title.replace(/[<>&]/g, '')}“)</label>` : ''}
     <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input id="scoreSaveStamp" type="checkbox" style="width:22px;height:22px"> Datum + Uhrzeit anhängen</label>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button data-fmt="json" style="flex:1;padding:10px;border-radius:8px;border:1px solid #4a5570;background:#2c3446;color:#fff;font-size:15px">Ensemble (JSON)<br><span style="font-size:12px;color:#ccd">alles, zum Weiterarbeiten</span></button>
+      <button data-fmt="mxl" style="flex:1;padding:10px;border-radius:8px;border:1px solid #4a5570;background:#2c3446;color:#fff;font-size:15px">MusicXML<br><span style="font-size:12px;color:#ccd">für MuseScore &amp; Co.</span></button>
+    </div>
     <div style="font-size:14px;color:#aab;margin-bottom:14px">Datei: <b id="scoreSavePreview" style="color:#c9b6ff;word-break:break-all"></b></div>
     <div style="display:flex;gap:8px">
       <button data-a="save" style="flex:2;padding:12px;border-radius:8px;border:1px solid #7b4fe0;background:#7b4fe0;color:#fff;font-size:17px;font-weight:700">Speichern</button>
@@ -16619,9 +16870,13 @@ window.scoreSaveAsk = function() {
   inp.value = useTitle0 ? title : base0;
   if (cbT) cbT.checked = useTitle0;
   cbS.checked = stamp0;
+  let fmt = opt.fmt === 'mxl' ? 'mxl' : 'json';
+  const fmtBtns = dlg.querySelectorAll('[data-fmt]');
+  const showFmt = () => fmtBtns.forEach(b => { const on = b.dataset.fmt === fmt; b.style.borderColor = on ? '#7b4fe0' : '#4a5570'; b.style.borderWidth = on ? '3px' : '1px'; });
+  showFmt();
   const fileName = () => {
     const base = scoreSafeFileName(inp.value) || 'noten';
-    return base + (cbS.checked ? '_' + scoreStamp() : '') + '.json';
+    return base + (cbS.checked ? '_' + scoreStamp() : '') + (fmt === 'mxl' ? '.musicxml' : '.json');
   };
   const upd = () => { prev.textContent = fileName(); };
   inp.addEventListener('input', () => { if (cbT && inp.value !== title) cbT.checked = false; upd(); });
@@ -16633,16 +16888,18 @@ window.scoreSaveAsk = function() {
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
   function doSave() {
     const base = scoreSafeFileName(inp.value) || 'noten';
-    try { localStorage.setItem('ensembleSaveOpt', JSON.stringify({ useTitle: cbT ? cbT.checked : opt.useTitle, stamp: cbS.checked })); } catch (e) {}
+    try { localStorage.setItem('ensembleSaveOpt', JSON.stringify({ useTitle: cbT ? cbT.checked : opt.useTitle, stamp: cbS.checked, fmt })); } catch (e) {}
     if (scoreTracks[0]) { scoreTracks[0].saveName = base; scoreAutoSave(); }
     const fn = fileName();
     dlg.remove();
-    scoreExportJSON(fn);
+    if (fmt === 'mxl') { try { scoreExportMusicXML(fn); } catch (err) { console.error(err); alert('MusicXML-Export fehlgeschlagen: ' + (err?.message || err)); return; } }
+    else scoreExportJSON(fn);
     (typeof appFlashMsg === 'function') && appFlashMsg('Gespeichert: ' + fn);
   }
   dlg.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b) { if (ev.target === dlg) dlg.remove(); return; }
+    if (b.dataset.fmt) { fmt = b.dataset.fmt; showFmt(); upd(); return; }
     if (b.dataset.a === 'save') doSave(); else dlg.remove();
   });
 };
@@ -16668,6 +16925,12 @@ window.scoreImportJSON = function() {
 };
 document.getElementById('scoreImportInput')?.addEventListener('change', function() {
   if (!this.files[0]) return;
+  // MusicXML (.musicxml/.xml/.mxl) → eigener Import mit Rückfrage
+  if (/\.(musicxml|xml|mxl)$/i.test(this.files[0].name)) {
+    const f = this.files[0]; this.value = '';
+    scoreImportMusicXMLFile(f);
+    return;
+  }
   const r = new FileReader();
   r.onload = e => {
     try {
@@ -16829,6 +17092,630 @@ document.getElementById('scoreAppendInput')?.addEventListener('change', function
   this.value = '';   // dieselbe Datei nochmal wählbar
 });
 
+// ── MusicXML: Import und Export ───────────────────────────────
+// Import: .musicxml/.xml (unkomprimiert) oder .mxl (gepackt). Aus jedem Part
+// wird pro Notenzeile (staff) ein Track, mehrere Stimmen (voice) werden
+// Ensemble-Stimmen. Übernommen: Tonhöhe, Notenwert, Punkt, Pausen, Akkorde,
+// Haltebögen, N-tolen, Vorschläge, Staccato, Dynamik (→ Velocity), Takt- und
+// Tonart, Taktwechsel, Schlüssel, Wiederholungen, Häuser, Tempo, Titel,
+// Komponist. Auftakt: unsichtbare Pause vorn (Ensemble kennt keinen kurzen Takt).
+const MXL_TYPE = { breve: null, whole: '1n', half: '2n', quarter: '4n', eighth: '8n', '16th': '16n', '32nd': '32n', '64th': '64n' };
+const MXL_TYPE_OUT = { '1n': 'whole', '2n': 'half', '4n': 'quarter', '8n': 'eighth', '16n': '16th', '32n': '32nd', '64n': '64th' };
+const MXL_KEYS_MAJ = { 0: 'C-Dur', 1: 'G-Dur', 2: 'D-Dur', 3: 'A-Dur', 4: 'E-Dur', 5: 'H-Dur', 6: 'Fis-Dur', 7: 'Cis-Dur', '-1': 'F-Dur', '-2': 'B-Dur', '-3': 'Es-Dur', '-4': 'As-Dur', '-5': 'Des-Dur', '-6': 'Ges-Dur', '-7': 'Ces-Dur' };
+const MXL_KEYS_MIN = { 0: 'a-Moll', 1: 'e-Moll', 2: 'h-Moll', 3: 'fis-Moll', 4: 'cis-Moll', 5: 'gis-Moll', 6: 'dis-Moll', 7: 'ais-Moll', '-1': 'd-Moll', '-2': 'g-Moll', '-3': 'c-Moll', '-4': 'f-Moll', '-5': 'b-Moll', '-6': 'es-Moll', '-7': 'as-Moll' };
+const MXL_DYN = { pppp: 12, ppp: 20, pp: 33, p: 49, mp: 64, mf: 80, f: 96, ff: 112, fff: 124, ffff: 127, sf: 110, sfz: 112, fz: 110, fp: 96, rfz: 105, sfp: 100 };
+const MXL_VALS = [['1n', 4], ['2n', 2], ['4n', 1], ['8n', .5], ['16n', .25], ['32n', .125], ['64n', .0625]];
+// Dauer (Viertel) → [[len, dot], …] (genau passend oder mehrere, dann mit Haltebogen)
+function mxlSplitDur(beats) {
+  const out = [];
+  let left = beats, guard = 0;
+  while (left > 1e-4 && guard++ < 40) {
+    let hit = null;
+    for (const [len, b] of MXL_VALS) {
+      if (Math.abs(left - b * 1.5) < 1e-4) { hit = [len, true, b * 1.5]; break; }
+      if (Math.abs(left - b) < 1e-4) { hit = [len, false, b]; break; }
+    }
+    if (!hit) for (const [len, b] of MXL_VALS) {
+      if (b * 1.5 <= left + 1e-4 && b >= .125) { hit = [len, true, b * 1.5]; break; }
+      if (b <= left + 1e-4) { hit = [len, false, b]; break; }
+    }
+    if (!hit) break;
+    out.push([hit[0], hit[1]]); left -= hit[2];
+  }
+  return out;
+}
+function mxlKids(el, tag) { return el ? [...el.children].filter(c => c.tagName === tag) : []; }
+function mxlKid(el, tag) { return el ? [...el.children].find(c => c.tagName === tag) || null : null; }
+function mxlTxt(el, tag, def) { const k = mxlKid(el, tag); return k ? k.textContent.trim() : def; }
+function mxlPitch(pitchEl, accEl) {
+  const step = mxlTxt(pitchEl, 'step', 'C');
+  const alter = Math.round(+mxlTxt(pitchEl, 'alter', '0') || 0);
+  const oct = mxlTxt(pitchEl, 'octave', '4');
+  const acc = alter > 0 ? '#' : alter < 0 ? 'b' : '';
+  const shown = accEl ? accEl.textContent.trim() : '';
+  let a = null;
+  if (shown === 'natural') a = 'n';
+  else if (shown === 'sharp') a = '#';
+  else if (shown === 'flat') a = 'b';
+  return { p: step + acc + oct, a };
+}
+// .mxl entpacken (ZIP, "deflate") → Text der Partitur
+async function mxlUnzip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('keine gültige .mxl-Datei');
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const files = {};
+  const dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    files[name] = { method, csize, off };
+    p += 46 + nl + xl + cl;
+  }
+  const read = async name => {
+    const f = files[name];
+    if (!f) return null;
+    const lnl = dv.getUint16(f.off + 26, true), lxl = dv.getUint16(f.off + 28, true);
+    const data = u8.subarray(f.off + 30 + lnl + lxl, f.off + 30 + lnl + lxl + f.csize);
+    if (f.method === 0) return dec.decode(data);
+    if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('Packformat wird nicht unterstützt');
+    const st = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(st).text();
+  };
+  let root = null;
+  const cont = await read('META-INF/container.xml');
+  if (cont) { const m = cont.match(/full-path="([^"]+)"/); if (m) root = m[1]; }
+  if (!root) root = Object.keys(files).find(f => !f.startsWith('META-INF') && /\.(xml|musicxml)$/i.test(f));
+  const txt = root && await read(root);
+  if (!txt) throw new Error('keine Partitur in der .mxl-Datei');
+  return txt;
+}
+// MusicXML-Text → { tracks, bpm, title, info[] }
+function scoreParseMusicXML(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('XML-Datei ist fehlerhaft');
+  const root = doc.documentElement;
+  if (root.tagName === 'score-timewise') throw new Error('„score-timewise“ wird nicht unterstützt (bitte als „partwise“ exportieren)');
+  if (root.tagName !== 'score-partwise') throw new Error('keine MusicXML-Partitur');
+  const info = new Set();
+  const title = (doc.querySelector('work > work-title')?.textContent || doc.querySelector('movement-title')?.textContent || '').trim();
+  const composer = ([...doc.querySelectorAll('identification > creator')].find(c => c.getAttribute('type') === 'composer')?.textContent || '').trim();
+  const partNames = {};
+  const partInstr = {}; // Part → { instrId → midi-unpitched }
+  doc.querySelectorAll('part-list > score-part').forEach(sp => {
+    const id = sp.getAttribute('id');
+    partNames[id] = mxlTxt(sp, 'part-name', '');
+    const map = {};
+    mxlKids(sp, 'midi-instrument').forEach(mi => { const u = +mxlTxt(mi, 'midi-unpitched', '0'); if (u) map[mi.getAttribute('id')] = u - 1; });
+    partInstr[id] = map;
+  });
+  let bpm = null, hasBeams = false;
+  const tracks = [];
+  const measInfo = [];   // aus dem ersten Part: Takt → {start, len, rs, re, volta, ts}
+  mxlKids(root, 'part').forEach((part, pIdx) => {
+    const pid = part.getAttribute('id');
+    let div = 1, nStaves = 1, vel = 90;
+    let tsNum = 4, tsDen = 4, key = 'C-Dur';
+    const staffClef = {};
+    const keyByStaff = {};
+    const tsList = [];      // [{bar, num, den}]
+    const streams = {};     // 'staff|voice' → [events]
+    const mStarts = [];     // Takt-Index → Start (Viertel)
+    let mStart = 0, volta = 0;
+    const measures = mxlKids(part, 'measure');
+    measures.forEach((meas, mIdx) => {
+      const bar = mIdx + 1;
+      let pos = 0, maxPos = 0;
+      const lastEv = {};    // 'staff|voice' → letztes Ereignis (für <chord/>)
+      const graceBuf = {};
+      const mi = pIdx === 0 ? (measInfo[mIdx] = measInfo[mIdx] || {}) : null;
+      [...meas.children].forEach(el => {
+        const tag = el.tagName;
+        if (tag === 'attributes') {
+          const d = +mxlTxt(el, 'divisions', '0'); if (d) div = d;
+          const st = +mxlTxt(el, 'staves', '0'); if (st) nStaves = Math.max(nStaves, st);
+          mxlKids(el, 'key').forEach(k => {
+            const f = mxlTxt(k, 'fifths', null);
+            if (f === null) return;
+            const mode = mxlTxt(k, 'mode', 'major');
+            const nm = (mode === 'minor' ? MXL_KEYS_MIN : MXL_KEYS_MAJ)[+f] || 'C-Dur';
+            if (bar > 1 && nm !== key) info.add('Tonartwechsel ab Takt ' + bar + ' (Ensemble hat eine Tonart je Track)');
+            if (bar === 1) key = nm;
+          });
+          mxlKids(el, 'time').forEach(t => {
+            const num = +mxlTxt(t, 'beats', '4') || 4, den = +mxlTxt(t, 'beat-type', '4') || 4;
+            if (bar === 1) { tsNum = num; tsDen = den; }
+            else if (num !== (tsList.length ? tsList[tsList.length - 1].num : tsNum) || den !== (tsList.length ? tsList[tsList.length - 1].den : tsDen)) tsList.push({ bar, num, den });
+          });
+          mxlKids(el, 'clef').forEach(c => {
+            const sn = +(c.getAttribute('number') || 1);
+            const sign = mxlTxt(c, 'sign', 'G');
+            if (staffClef[sn] && bar > 1) { if (staffClef[sn] !== sign) info.add('Schlüsselwechsel im Stück nicht übernommen'); return; }
+            staffClef[sn] = sign;
+          });
+        } else if (tag === 'backup') { pos -= (+mxlTxt(el, 'duration', '0') || 0) / div; }
+        else if (tag === 'forward') { pos += (+mxlTxt(el, 'duration', '0') || 0) / div; maxPos = Math.max(maxPos, pos); }
+        else if (tag === 'direction' || tag === 'sound') {
+          const snd = tag === 'sound' ? el : mxlKid(el, 'sound');
+          if (snd?.getAttribute('tempo')) { const t = Math.round(+snd.getAttribute('tempo')); if (bpm === null) bpm = t; else if (t !== bpm) info.add('Tempowechsel: nur das erste Tempo übernommen'); }
+          if (snd?.getAttribute('dynamics')) vel = Math.max(1, Math.min(127, Math.round(+snd.getAttribute('dynamics') * 0.9)));
+          el.querySelectorAll('direction-type > dynamics > *').forEach(d => { if (MXL_DYN[d.tagName]) vel = MXL_DYN[d.tagName]; });
+          if (el.querySelector('direction-type > octave-shift')) info.add('8va/8vb-Klammern nicht übernommen (Töne klingen richtig)');
+          if (el.querySelector('direction-type > wedge')) info.add('Crescendo-Gabeln nicht übernommen (⟋ Velocity-Kurve hilft)');
+        } else if (tag === 'harmony') { info.add('Akkordsymbole (z. B. Am, E7) nicht übernommen'); }
+        else if (tag === 'barline' && mi) {
+          const rp = mxlKid(el, 'repeat');
+          if (rp?.getAttribute('direction') === 'forward') mi.rs = true;
+          if (rp?.getAttribute('direction') === 'backward') mi.re = true;
+          const en = mxlKid(el, 'ending');
+          if (en) {
+            const ty = en.getAttribute('type'), num = parseInt(en.getAttribute('number') || '1', 10) || 1;
+            if (/,/.test(en.getAttribute('number') || '')) info.add('Haus mit mehreren Nummern (z. B. „1, 2“) vereinfacht');
+            if (ty === 'start') { volta = num; mi.volta = num; }
+            else { if (volta) mi.volta = volta; volta = 0; }
+          }
+        } else if (tag === 'note') {
+          const staff = +mxlTxt(el, 'staff', '1') || 1;
+          const voice = mxlTxt(el, 'voice', '1');
+          const sk = staff + '|' + voice;
+          const isChord = !!mxlKid(el, 'chord');
+          const isRest = !!mxlKid(el, 'rest');
+          const unp = mxlKid(el, 'unpitched');
+          let note = null;
+          if (!isRest) {
+            if (unp) {
+              const iid = mxlKid(el, 'instrument')?.getAttribute('id');
+              const dn = (iid && partInstr[pid][iid]) || 38;
+              note = { p: 'B4', a: null, dn };
+            } else note = mxlPitch(mxlKid(el, 'pitch'), mxlKid(el, 'accidental'));
+          }
+          if (mxlKid(el, 'grace')) { if (note) (graceBuf[sk] = graceBuf[sk] || []).push({ p: note.p, a: note.a }); return; }
+          const dur = (+mxlTxt(el, 'duration', '0') || 0) / div;
+          const ties = mxlKids(el, 'tie').map(t => t.getAttribute('type'));
+          const nots = mxlKid(el, 'notations');
+          const tieStart = ties.includes('start') || !!nots?.querySelector('tied[type="start"]');
+          if (isChord && lastEv[sk]) {
+            if (note) lastEv[sk].notes.push(note);
+            if (tieStart) lastEv[sk].tie = true;
+            return;
+          }
+          const tm = mxlKid(el, 'time-modification');
+          const ev = {
+            start: mStart + pos, dur, rest: isRest, notes: note ? [note] : [],
+            type: MXL_TYPE[mxlTxt(el, 'type', '')] ?? null, dots: mxlKids(el, 'dot').length,
+            tie: tieStart, vel, hidden: el.getAttribute('print-object') === 'no',
+            measureRest: isRest && mxlKid(el, 'rest').getAttribute('measure') === 'yes',
+            tm: tm ? { act: +mxlTxt(tm, 'actual-notes', '3'), norm: +mxlTxt(tm, 'normal-notes', '2') } : null,
+            tupStart: !!nots?.querySelector('tuplet[type="start"]'), tupStop: !!nots?.querySelector('tuplet[type="stop"]'),
+            beam: (mxlKids(el, 'beam').find(b => (b.getAttribute('number') || '1') === '1')?.textContent || '').trim() || null,
+          };
+          if (ev.beam) hasBeams = true;
+          if (nots?.querySelector('articulations > staccatissimo')) ev.gate = 0.3;
+          else if (nots?.querySelector('articulations > staccato')) ev.gate = 0.5;
+          if (nots?.querySelector('ornaments')) info.add('Verzierungen (Triller …) nicht übernommen');
+          if (nots?.querySelector('fermata')) info.add('Fermaten nicht übernommen');
+          if (el.querySelector('lyric')) info.add('Liedtext nicht übernommen');
+          if (graceBuf[sk]) { ev.grace = graceBuf[sk]; delete graceBuf[sk]; }
+          (streams[sk] = streams[sk] || []).push(ev);
+          lastEv[sk] = ev;
+          pos += dur;
+          maxPos = Math.max(maxPos, pos);
+        }
+      });
+      // Taktlänge: Takt 1 kürzer als die Taktart = Auftakt
+      const nominal = tsBeats(...(() => { let n = tsNum, d = tsDen; tsList.forEach(c => { if (c.bar <= bar) { n = c.num; d = c.den; } }); return [n, d]; })());
+      const len = maxPos > 1e-6 ? maxPos : nominal;
+      mStarts[mIdx] = { start: mStart, len, nominal };
+      if (mi) Object.assign(mi, { start: mStart, len, nominal });
+      mStart += len;
+    });
+    // Tracks je Notenzeile bauen
+    for (let staff = 1; staff <= nStaves; staff++) {
+      const vKeys = Object.keys(streams).filter(k => +k.split('|')[0] === staff)
+        .sort((a, b) => (parseInt(a.split('|')[1], 10) || 0) - (parseInt(b.split('|')[1], 10) || 0));
+      if (!vKeys.length) continue;
+      const sign = staffClef[staff] || staffClef[1] || 'G';
+      const drum = sign === 'percussion';
+      let clef = sign === 'F' ? 'bass' : 'treble';
+      if (sign === 'C') {
+        const ps = vKeys.flatMap(k => streams[k].flatMap(e => e.notes.map(n => noteToMidi(n.p, n.a))));
+        clef = ps.length && ps.reduce((a, b) => a + b, 0) / ps.length < 57 ? 'bass' : 'treble';
+        info.add('C-Schlüssel (Bratsche …) als ' + (clef === 'bass' ? 'Bass' : 'Violin') + 'schlüssel');
+      }
+      if (sign === 'TAB') info.add('Tabulatur nicht unterstützt');
+      const track = { clef, key, timeSigNum: tsNum, timeSigDen: tsDen, layerIdx: 0, tsChanges: JSON.parse(JSON.stringify(tsList)) };
+      if (drum) { track.drum = true; track.drumNote = 38; }
+      const nm = partNames[pid] || '';
+      if (nm) track.name = nStaves > 1 ? `${nm} ${staff}` : nm;
+      const voices = vKeys.map((k, vi) => ({ name: 'Stimme ' + (vi + 1), data: mxlBuildVoice(streams[k], mStarts, vi > 0, drum, info) }));
+      voices.forEach(v => mxlBeamVoice(v.data, streams[vKeys[voices.indexOf(v)]], hasBeams, track));
+      track.voices = voices;
+      track.activeVoiceIdx = 0;
+      tracks.push(track);
+    }
+  });
+  if (!tracks.length) throw new Error('keine Noten gefunden');
+  // Wiederholungen + Häuser am ersten Track markieren
+  const t0 = tracks[0], d0 = t0.voices[0].data;
+  const tmp = { timeSigNum: t0.timeSigNum, timeSigDen: t0.timeSigDen, tsChanges: t0.tsChanges };
+  const ms = scoreStepMeasures(tmp, d0);
+  measInfo.forEach((mi, idx) => {
+    const m = idx + 1;
+    const first = ms.indexOf(m), last = ms.lastIndexOf(m);
+    if (first < 0) return;
+    if (mi.rs) d0[first].repStart = true;
+    if (mi.re) d0[last].repEnd = true;
+    if (mi.volta) d0[first].volta = mi.volta;
+  });
+  // Titel / Komponist für die Druckvorschau
+  if (title || composer) {
+    t0.printTexts = [];
+    if (title) t0.printTexts.push({ page: 1, x: 50, y: 2.5, text: title, size: 26, bold: true, align: 'center' });
+    if (composer) t0.printTexts.push({ page: 1, x: 94, y: 6.5, text: composer, size: 13, bold: false, align: 'right' });
+    t0.printHeadH = 70;
+    if (title) t0.saveName = scoreSafeFileName(title);
+  }
+  if (measInfo[0] && measInfo[0].len < measInfo[0].nominal - 1e-6) info.add('Auftakt: Takt 1 vorn mit unsichtbarer Pause aufgefüllt – die Taktzahlen sind dadurch um 1 höher als im Original');
+  return { tracks, bpm, title, info: [...info] };
+}
+// Balken setzen (Ensemble: beamId je Gruppe). Aus der Datei (<beam>), sonst
+// automatisch: Achtel und kürzer innerhalb eines Schlags.
+let mxlBeamSeq = 0;
+function mxlBeamVoice(data, evs, fromFile, track) {
+  const newId = () => 'beam_x' + Date.now().toString(36) + '_' + (mxlBeamSeq++);
+  const ok = st => st && !st.rest && !(st.subdivision > 1) && BEAM_LEVELS[st.len];
+  if (fromFile) {
+    // Steps den Ereignissen zuordnen: jedes Ereignis beginnt einen Step mit _ev
+    let cur = null;
+    data.forEach(st => {
+      const b = st._beam;
+      if (!ok(st) || !b) { if (!b) cur = null; return; }
+      if (b === 'begin') cur = newId();
+      if (cur) st.beamId = cur;
+      if (b === 'end') cur = null;
+    });
+  } else {
+    const ms = scoreStepMeasures(track, data);
+    let pos = 0, lastM = 0, grp = [], grpBeat = null;
+    const flush = () => { if (grp.length > 1) { const id = newId(); grp.forEach(st => { st.beamId = id; }); } grp = []; };
+    const beatLen = (track.timeSigDen === 8 && track.timeSigNum % 3 === 0) ? 1.5 : 1;
+    data.forEach((st, i) => {
+      if (ms[i] !== lastM) { flush(); pos = 0; lastM = ms[i]; }
+      const beat = Math.floor(pos / beatLen + 1e-6);
+      if (ok(st) && !st.hidden) { if (grpBeat !== beat) flush(); grpBeat = beat; grp.push(st); }
+      else flush();
+      pos += scoreStepBeats(st);
+    });
+    flush();
+  }
+  data.forEach(st => { delete st._beam; });
+}
+// Ereignisse einer Stimme → Ensemble-Steps (Lücken = Pausen, Auftakt vorn auffüllen)
+function mxlBuildVoice(evs, mStarts, secondary, drum, info) {
+  const out = [];
+  const rest = (beats, hidden) => mxlSplitDur(beats).forEach(([len, dot]) => {
+    const st = { notes: [{ p: 'B4', a: null }], len, rest: true, dot };
+    if (hidden) st.hidden = true;
+    out.push(st);
+  });
+  const mkNotes = ns => ns.map(n => drum ? { p: SCORE_DRUM_P, a: null, dn: n.dn || 38 } : { p: n.p, a: n.a ?? null });
+  let cur = 0;
+  // Auftakt: fehlenden Anfang von Takt 1 unsichtbar auffüllen; die Zeiten der
+  // Ereignisse verschieben sich dann um diesen Betrag
+  const pick = mStarts[0] && mStarts[0].len < mStarts[0].nominal - 1e-6 ? mStarts[0].nominal - mStarts[0].len : 0;
+  if (pick) rest(pick, true);
+  const shift = t => t + pick;
+  // Taktweise Lücken füllen: bis "to" mit Pausen, an Taktgrenzen geteilt
+  const mBounds = mStarts.map(m => shift(m.start)).concat([shift(mStarts.length ? mStarts[mStarts.length - 1].start + mStarts[mStarts.length - 1].len : 0)]);
+  mBounds[0] = 0;
+  cur = pick;
+  const fillTo = (to, hidden) => {
+    while (cur < to - 1e-6) {
+      const nb = mBounds.find(b => b > cur + 1e-6) ?? to;
+      const end = Math.min(to, nb);
+      rest(end - cur, hidden);
+      cur = end;
+    }
+  };
+  for (let i = 0; i < evs.length; i++) {
+    const e = evs[i];
+    const st0 = shift(e.start);
+    if (st0 > cur + 1e-6) fillTo(st0, secondary);
+    if (st0 < cur - 1e-6) { info.add('Überlappende Noten in einer Stimme gekürzt'); continue; }
+    // N-tole: Gruppe sammeln (tuplet start…stop, sonst nach Anzahl)
+    if (e.tm && e.tm.norm > 0) {
+      const grp = [e];
+      let j = i + 1;
+      if (e.tupStart) { while (j < evs.length && evs[j].tm && !grp[grp.length - 1].tupStop) grp.push(evs[j++]); }
+      else { while (j < evs.length && evs[j].tm && grp.length < e.tm.act) grp.push(evs[j++]); }
+      const total = grp.reduce((a, g) => a + g.dur, 0);
+      const small = Math.min(...grp.map(g => g.dur));
+      const slots = grp.map(g => Math.max(1, Math.round(g.dur / small)));
+      const nSub = slots.reduce((a, b) => a + b, 0);
+      let L = null, dot = false;
+      for (const [len, b] of MXL_VALS) { if (Math.abs(2 * b - total) < 1e-4) { L = len; break; } if (Math.abs(3 * b - total) < 1e-4) { L = len; dot = true; break; } }
+      if (L && nSub >= 2) {
+        if (slots.some(k => k > 1)) info.add('N-tole mit gemischten Notenwerten vereinfacht');
+        if (e.tm.norm !== 2 || e.tm.act !== 3) info.add(`${e.tm.act}:${e.tm.norm}-N-tole als ${nSub}er-Gruppe übernommen`);
+        const subNotes = [];
+        grp.forEach((g, gi) => {
+          if (g.rest || !g.notes.length) subNotes.push({ rest: true, p: 'B4', a: null });
+          else { const ns = mkNotes(g.notes); subNotes.push({ p: ns[0].p, a: ns[0].a, notes: ns }); }
+          for (let k = 1; k < slots[gi]; k++) subNotes.push({ rest: true, p: 'B4', a: null });
+        });
+        const fn = subNotes.find(x => !x.rest) || subNotes[0];
+        out.push({ len: L, dot, rest: false, vel: e.vel, subdivision: nSub, subNotes, notes: [{ p: fn.p, a: fn.a }] });
+        cur += total; i = j - 1;
+        continue;
+      }
+      info.add('N-tole vereinfacht (Dauern gerundet)');
+    }
+    // normale Note/Pause
+    let pieces;
+    const exact = e.type && !e.tm && e.dots <= 1 && Math.abs(DUR_MAP[e.type] * (e.dots ? 1.5 : 1) - e.dur) < 1e-4;
+    if (exact) pieces = [[e.type, e.dots === 1]];
+    else pieces = mxlSplitDur(e.dur);
+    if (e.rest) {
+      pieces.forEach(([len, dot]) => { const st = { notes: [{ p: 'B4', a: null }], len, rest: true, dot }; if (e.hidden || (secondary && e.hidden)) st.hidden = true; out.push(st); });
+    } else {
+      pieces.forEach(([len, dot], k) => {
+        const st = { notes: mkNotes(e.notes), len, rest: false, dot, vel: e.vel };
+        if (k < pieces.length - 1 || e.tie) st.tie = true;
+        if (pieces.length === 1 && e.beam) st._beam = e.beam;
+        if (k === 0 && e.grace && !drum) st.grace = e.grace.map(g => ({ p: g.p, a: g.a }));
+        if (e.gate) st.gate = e.gate;
+        out.push(st);
+      });
+    }
+    cur += e.dur;
+  }
+  // bis zum Stückende auffüllen
+  fillTo(mBounds[mBounds.length - 1], secondary);
+  if (!out.length) rest(4, false);
+  return out;
+}
+
+// ── Export ─────────────────────────────────────────────────────
+function mxlEsc(s) { return String(s ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])); }
+function mxlKeyFifths(key) {
+  for (const [f, n] of Object.entries(MXL_KEYS_MAJ)) if (n === key) return [+f, 'major'];
+  for (const [f, n] of Object.entries(MXL_KEYS_MIN)) if (n === key) return [+f, 'minor'];
+  return [0, 'major'];
+}
+function mxlOutPitch(n) {
+  const p = n.p || 'C4';
+  let letter = p[0], acc = (p[1] === '#' || p[1] === 'b') ? p[1] : '', oct = p.slice(acc ? 2 : 1);
+  let alter = acc === '#' ? 1 : acc === 'b' ? -1 : 0;
+  if (n.a === 'n') alter = 0; else if (n.a === '#') alter = 1; else if (n.a === 'b') alter = -1;
+  return { letter, alter, oct: parseInt(oct, 10) || 4 };
+}
+function scoreBuildMusicXML() {
+  const DIV = 480;
+  const title = (typeof scoreSaveTitle === 'function' && scoreSaveTitle()) || scoreTracks[0]?.saveName || 'Ensemble';
+  const bpm = (typeof metro !== 'undefined') ? metro.bpm : 120;
+  // Taktanzahl: längster Track / Stimme
+  let nBars = 1;
+  scoreTracks.forEach(t => (t.voices || [{ data: t.data }]).forEach(v => {
+    const ms = scoreStepMeasures(t, v.data);
+    if (ms.length) nBars = Math.max(nBars, ms[ms.length - 1]);
+  }));
+  const rep = scoreRepeatMarks(), volta = scoreVoltaMarks();
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n';
+  x += '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n';
+  x += '<score-partwise version="4.0">\n';
+  x += `  <work><work-title>${mxlEsc(title)}</work-title></work>\n`;
+  x += `  <identification><encoding><software>Ensemble</software><encoding-date>${new Date().toISOString().slice(0, 10)}</encoding-date></encoding></identification>\n`;
+  x += '  <part-list>\n';
+  scoreTracks.forEach((t, ti) => {
+    const l = (typeof layers !== 'undefined') ? layers[t.layerIdx ?? 0] : null;
+    const pr = l ? engine.soundfonts[l.sfIdx]?.presets[l.presetIdx] : null;
+    const nm = t.name || (t.drum ? 'Schlagzeug' : (pr?.name || `Track ${ti + 1}`));
+    x += `    <score-part id="P${ti + 1}"><part-name>${mxlEsc(nm)}</part-name>`;
+    if (t.drum) {
+      const dns = new Set();
+      (t.voices || [{ data: t.data }]).forEach(v => v.data.forEach(st => (st.notes || []).forEach(n => dns.add(+n.dn || +t.drumNote || 38))));
+      dns.forEach(dn => { x += `<score-instrument id="P${ti + 1}-I${dn}"><instrument-name>${mxlEsc(typeof scoreDrumName === 'function' ? scoreDrumName(dn) : 'Drum ' + dn)}</instrument-name></score-instrument>`; });
+      dns.forEach(dn => { x += `<midi-instrument id="P${ti + 1}-I${dn}"><midi-channel>10</midi-channel><midi-unpitched>${dn + 1}</midi-unpitched></midi-instrument>`; });
+    } else if (pr && !pr.isDrum) {
+      x += `<score-instrument id="P${ti + 1}-I1"><instrument-name>${mxlEsc(pr.name)}</instrument-name></score-instrument><midi-instrument id="P${ti + 1}-I1"><midi-program>${(pr.program || 0) + 1}</midi-program></midi-instrument>`;
+    }
+    x += '</score-part>\n';
+  });
+  x += '  </part-list>\n';
+  scoreTracks.forEach((t, ti) => {
+    x += `  <part id="P${ti + 1}">\n`;
+    const voices = (t.voices && t.voices.length) ? t.voices : [{ data: t.data }];
+    const vMeas = voices.map(v => scoreStepMeasures(t, v.data));
+    const [fifths, mode] = mxlKeyFifths(t.key ?? 'C-Dur');
+    const keyAlt = {};
+    (KEY_SIGS[t.key] || []).forEach(k => { keyAlt[k.p[0]] = k.t === '#' ? 1 : -1; });
+    const tieOpen = voices.map(() => new Set());   // offene Haltebögen je Stimme (Tonhöhen)
+    for (let m = 1; m <= nBars; m++) {
+      const barB = scoreBarBeats(t, m);
+      x += `    <measure number="${m}">\n`;
+      if (rep.start.has(m)) x += '      <barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>\n';
+      const vn = volta.get(m);
+      if (vn && volta.get(m - 1) !== vn) x += `      <barline location="left"><ending number="${vn}" type="start">${vn}.</ending></barline>\n`;
+      const tsC = m === 1 ? { num: t.timeSigNum ?? 4, den: t.timeSigDen ?? 4 } : scoreTsChangeAt(t, m);
+      if (m === 1 || tsC) {
+        x += '      <attributes>';
+        if (m === 1) x += `<divisions>${DIV}</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key>`;
+        if (tsC) x += `<time><beats>${tsC.num}</beats><beat-type>${tsC.den}</beat-type></time>`;
+        if (m === 1) x += t.drum ? '<clef><sign>percussion</sign><line>2</line></clef>' : (t.clef === 'bass' ? '<clef><sign>F</sign><line>4</line></clef>' : '<clef><sign>G</sign><line>2</line></clef>');
+        x += '</attributes>\n';
+      }
+      if (m === 1 && ti === 0) x += `      <direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>\n`;
+      voices.forEach((v, vi) => {
+        if (vi > 0) x += `      <backup><duration>${Math.round(barB * DIV)}</duration></backup>\n`;
+        const idxs = [];
+        vMeas[vi].forEach((mm, i) => { if (mm === m) idxs.push(i); });
+        if (!idxs.length) { x += `      <note><rest measure="yes"/><duration>${Math.round(barB * DIV)}</duration><voice>${vi + 1}</voice></note>\n`; return; }
+        // Balken: Achtel und kürzer innerhalb eines Schlags verbinden
+        const beatLen = ((t.timeSigDen ?? 4) === 8 && (t.timeSigNum ?? 4) % 3 === 0) ? 1.5 : 1;
+        let pos = 0;
+        const info = idxs.map(i => { const st = v.data[i]; const b = scoreStepBeats(st); const o = { i, st, start: pos, b }; pos += b; return o; });
+        const beamable = o => !o.st.rest && !(o.st.subdivision > 1) && DUR_MAP[o.st.len] <= .5;
+        const levels = o => Math.max(1, Math.round(Math.log2(.5 / DUR_MAP[o.st.len])) + 1);
+        const beams = info.map(() => ({}));
+        for (let a = 0; a < info.length;) {
+          if (!beamable(info[a])) { a++; continue; }
+          const beat = Math.floor(info[a].start / beatLen + 1e-6);
+          let b = a;
+          while (b + 1 < info.length && beamable(info[b + 1]) && Math.floor(info[b + 1].start / beatLen + 1e-6) === beat) b++;
+          if (b > a) {
+            const maxLv = Math.max(...info.slice(a, b + 1).map(levels));
+            for (let lv = 1; lv <= maxLv; lv++) {
+              for (let k = a; k <= b; k++) {
+                if (levels(info[k]) < lv) continue;
+                const prev = k > a && levels(info[k - 1]) >= lv, next = k < b && levels(info[k + 1]) >= lv;
+                beams[k][lv] = prev && next ? 'continue' : prev ? 'end' : next ? 'begin' : (k > a ? 'backward hook' : 'forward hook');
+              }
+            }
+          }
+          a = b + 1;
+        }
+        const measAlt = {};
+        const noteXml = (n, o, { chord, dur, type, dot, tm, tupS, tupE, beamXml, grace, tieS, tieE, staccato }) => {
+          let s = '      <note' + (o && o.vel != null && !grace ? ` dynamics="${(o.vel / 90 * 100).toFixed(1)}"` : '') + '>';
+          if (grace) s += '<grace slash="yes"/>';
+          if (chord) s += '<chord/>';
+          if (!n) s += '<rest/>';
+          else if (t.drum) s += '<unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>';
+          else {
+            const q = mxlOutPitch(n);
+            s += `<pitch><step>${q.letter}</step>${q.alter ? `<alter>${q.alter}</alter>` : ''}<octave>${q.oct}</octave></pitch>`;
+          }
+          if (!grace) s += `<duration>${dur}</duration>`;
+          if (tieE) s += '<tie type="stop"/>';
+          if (tieS) s += '<tie type="start"/>';
+          if (n && t.drum) s += `<instrument id="P${ti + 1}-I${+n.dn || +t.drumNote || 38}"/>`;
+          s += `<voice>${vi + 1}</voice>`;
+          if (type) s += `<type>${type}</type>`;
+          if (dot) s += '<dot/>';
+          if (n && !t.drum) {
+            const q = mxlOutPitch(n), k = q.letter + q.oct;
+            const expect = measAlt[k] ?? keyAlt[q.letter] ?? 0;
+            if (n.a || q.alter !== expect) s += `<accidental>${q.alter > 0 ? 'sharp' : q.alter < 0 ? 'flat' : 'natural'}</accidental>`;
+            if (!chord) measAlt[k] = q.alter;
+          }
+          if (tm) s += `<time-modification><actual-notes>${tm}</actual-notes><normal-notes>2</normal-notes></time-modification>`;
+          if (beamXml && !chord) s += beamXml;
+          const nt = (tieS ? '<tied type="start"/>' : '') + (tieE ? '<tied type="stop"/>' : '') + (tupS ? '<tuplet type="start" bracket="yes"/>' : '') + (tupE ? '<tuplet type="stop"/>' : '') + (staccato ? '<articulations><staccato/></articulations>' : '');
+          if (nt && !(chord && (tupS || tupE))) s += `<notations>${nt}</notations>`;
+          return s + '</note>\n';
+        };
+        info.forEach((o, k) => {
+          const st = o.st;
+          const type = MXL_TYPE_OUT[st.len] || 'quarter';
+          if (st.subdivision > 1 && st.subNotes?.length) {
+            const N = st.subdivision, sd = Math.round(o.b * DIV / N);
+            st.subNotes.forEach((sub, si) => {
+              const ns = scoreSubNotesOf(sub);
+              const beamXml = DUR_MAP[st.len] <= .5 ? `<beam number="1">${si === 0 ? 'begin' : si === st.subNotes.length - 1 ? 'end' : 'continue'}</beam>` : '';
+              const opt = { dur: sd, type, dot: !!st.dot, tm: N, tupS: si === 0, tupE: si === st.subNotes.length - 1, beamXml };
+              if (!ns.length) x += noteXml(null, st, opt);
+              else ns.forEach((n, c) => { x += noteXml(n, st, { ...opt, chord: c > 0 }); });
+            });
+            tieOpen[vi].clear();
+            return;
+          }
+          const dur = Math.round(o.b * DIV);
+          const beamXml = Object.entries(beams[k]).map(([lv, val]) => `<beam number="${lv}">${val}</beam>`).join('');
+          if (st.rest) {
+            x += `      <note${st.hidden ? ' print-object="no"' : ''}><rest/><duration>${dur}</duration><voice>${vi + 1}</voice><type>${type}</type>${st.dot ? '<dot/>' : ''}</note>\n`;
+            tieOpen[vi].clear();
+            return;
+          }
+          (st.grace || []).forEach(g => { x += noteXml(g, st, { grace: true, type: 'eighth' }); });
+          const ns = st.notes || [];
+          const now = new Set();
+          ns.forEach((n, c) => {
+            const mid = t.drum ? (+n.dn || 0) : noteToMidi(n.p, n.a);
+            const tieE = tieOpen[vi].has(mid);
+            x += noteXml(n, st, { chord: c > 0, dur, type, dot: !!st.dot, beamXml, tieS: !!st.tie, tieE, staccato: st.gate != null && st.gate <= 0.55 });
+            if (st.tie) now.add(mid);
+          });
+          tieOpen[vi] = now;
+        });
+      });
+      // rechter Taktstrich
+      const vEnd = vn && volta.get(m + 1) !== vn;
+      let bl = '';
+      if (rep.end.has(m)) bl += '<bar-style>light-heavy</bar-style>';
+      else if (m === nBars) bl += '<bar-style>light-heavy</bar-style>';
+      if (vEnd) bl += `<ending number="${vn}" type="${rep.end.has(m) ? 'stop' : 'discontinue'}"/>`;
+      if (rep.end.has(m)) bl += '<repeat direction="backward"/>';
+      if (bl) x += `      <barline location="right">${bl}</barline>\n`;
+      x += '    </measure>\n';
+    }
+    x += '  </part>\n';
+  });
+  x += '</score-partwise>\n';
+  return x;
+}
+window.scoreExportMusicXML = function(fileName) {
+  const blob = new Blob([scoreBuildMusicXML()], { type: 'application/vnd.recordare.musicxml+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName || ('noten_' + scoreStamp() + '.musicxml');
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+// Import-Dialog: Zusammenfassung + Ersetzen / Dazu
+function scoreMusicXMLAsk(res, fileName) {
+  const old = document.getElementById('scoreMxlDlg');
+  if (old) old.remove();
+  const dlg = document.createElement('div');
+  dlg.id = 'scoreMxlDlg';
+  dlg.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+  const nT = res.tracks.length;
+  const nBars = Math.max(...res.tracks.map(t => { const ms = scoreStepMeasures(t, t.voices[0].data); return ms[ms.length - 1] || 0; }));
+  const bs = 'display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px;border-radius:8px;border:1px solid #4a5570;background:#2c3446;color:#fff;font-size:16px';
+  dlg.innerHTML = `<div style="background:#141a26;border:2px solid #7b4fe0;border-radius:12px;padding:18px;max-width:560px;width:100%;color:#fff;font-family:sans-serif;font-size:16px;line-height:1.4">
+    <div style="font-weight:700;margin-bottom:6px">🎼 MusicXML: „${mxlEsc(res.title || fileName || 'Datei')}“</div>
+    <div style="color:#ccd;margin-bottom:10px;font-size:15px">${nT} Track${nT > 1 ? 's' : ''} · ${nBars} Takte${res.bpm ? ' · ♩ = ' + res.bpm : ''}<br>${res.tracks.map(t => mxlEsc(t.name || (t.drum ? 'Schlagzeug' : 'Track')) + (t.voices.length > 1 ? ` (${t.voices.length} Stimmen)` : '')).join(' · ')}</div>
+    ${res.info.length ? `<div style="background:#0d111a;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:14px;color:#c9b6ff">ℹ ${res.info.map(mxlEsc).join('<br>ℹ ')}</div>` : ''}
+    <button data-m="replace" style="${bs}">⟲ <b>Ersetzen</b><br><span style="font-size:14px;color:#ccd">die jetzigen Noten werden ersetzt (↶ macht es rückgängig)</span></button>
+    <button data-m="new" style="${bs}">＋ <b>Als neue Tracks dazu</b><br><span style="font-size:14px;color:#ccd">unter die vorhandenen, ab Takt 1</span></button>
+    <button data-m="" style="display:block;width:100%;padding:10px;border-radius:8px;border:1px solid #4a5570;background:transparent;color:#ccd;font-size:15px">Abbrechen</button>
+  </div>`;
+  dlg.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b && ev.target !== dlg) return;
+    const mode = b ? b.dataset.m : '';
+    dlg.remove();
+    if (!mode) return;
+    try {
+      let msg;
+      if (mode === 'replace') {
+        scoreHistCommit?.();
+        res.tracks.forEach(t => scoreMigrateTrack(t));
+        scoreTracks = res.tracks;
+        msg = `MusicXML geladen: ${nT} Track${nT > 1 ? 's' : ''}`;
+      } else msg = scoreAppendTracks(res.tracks, 'new');
+      if (res.bpm && typeof window.metroSetBpm === 'function') window.metroSetBpm(res.bpm);
+      scoreSelClear(); scoreActive = null;
+      scoreRender();
+      scoreAutoSave();
+      (typeof appFlashMsg === 'function') && appFlashMsg(msg);
+    } catch (err) { console.error(err); alert('MusicXML-Import fehlgeschlagen: ' + (err?.message || err)); }
+  });
+  document.body.appendChild(dlg);
+}
+async function scoreImportMusicXMLFile(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const text = (u8[0] === 0x50 && u8[1] === 0x4b) ? await mxlUnzip(buf) : new TextDecoder().decode(u8);
+    const res = scoreParseMusicXML(text);
+    scoreMusicXMLAsk(res, file.name);
+  } catch (err) { console.error(err); alert('MusicXML konnte nicht gelesen werden: ' + (err?.message || err)); }
+}
+
 // ── Druckvorschau ─────────────────────────────────────────────
 // scorePrintSettings.global = Standard-Takte/Zeile für alle Tracks ohne eigene Einstellung
 // scorePrintSettings.perTrack[tIdx] = Takte/Zeile NUR für diesen Track (überschreibt global)
@@ -16879,6 +17766,13 @@ function scoreApplyPageFormat() {
   // @page size gilt global fürs Dokument — auf :root setzen, da @page selbst außerhalb
   // eines Selektor-Scopes liegt und nur eine globale CSS-Variable lesen kann
   document.documentElement.style.setProperty('--pg-size', fmt.cssSize);
+  // Zusätzlich als echte @page-Regel: var() in @page wirkt nicht zuverlässig —
+  // Chrome legte Hochformat-Seiten dann im Querformat an und verkleinerte beim
+  // Drucken alles auf ~70 % (Noten nur in den linken zwei Dritteln).
+  let pgStyle = document.getElementById('scorePageSizeStyle');
+  if (!pgStyle) { pgStyle = document.createElement('style'); pgStyle.id = 'scorePageSizeStyle'; document.head.appendChild(pgStyle); }
+  const rule = `@page { size: ${fmt.cssSize}; margin: 0; }`;
+  if (pgStyle.textContent !== rule) pgStyle.textContent = rule;
   // Papierbreite auch global (für die Breitenbegrenzung des Druckbereichs)
   document.documentElement.style.setProperty('--pg-w', `${fmt.w}mm`);
 }
@@ -17439,9 +18333,20 @@ function scoreRenderPrintPagesInner() {
         fullClone.style.minWidth = '0';
         fullClone.style.width = Math.ceil(endX + 2) + 'px';
         fullClone.style.position = 'relative';
-        fullClone.style.left = (reserveL - sysStartX * scaleXFactor) + 'px';
-        fullClone.style.transform = `scaleX(${scaleXFactor})`;
         fullClone.style.transformOrigin = 'left top';
+        if (scaleXFactor < 1) {
+          // Gestauchte Zeile: NICHT per scaleX stauchen. Ungestaucht wäre der
+          // sichtbare Ausschnitt breiter als das Blatt — Chrome rechnet beim
+          // Drucken mit dieser Breite (trotz Abschneiden) und verkleinert dann
+          // das GANZE PDF auf ~2/3. Stattdessen zoom (verkleinert auch die
+          // Layout-Breite) und die Höhe per scaleY wieder zurückholen.
+          fullClone.style.zoom = String(scaleXFactor);
+          fullClone.style.transform = `scaleY(${1 / scaleXFactor})`;
+          fullClone.style.left = ((reserveL - sysStartX * scaleXFactor) / scaleXFactor) + 'px';
+        } else {
+          fullClone.style.left = (reserveL - sysStartX * scaleXFactor) + 'px';
+          fullClone.style.transform = `scaleX(${scaleXFactor})`;
+        }
         // WICHTIG: die Streckung soll nur die ABSTÄNDE zwischen den Noten
         // justieren, nicht die Notenköpfe/-symbole selbst verzerren. Deshalb
         // bekommt jeder einzelne Step eine GEGEN-Skalierung (1/Faktor) — die
@@ -17470,12 +18375,25 @@ function scoreRenderPrintPagesInner() {
         // Läuft eine Klammer aus der vorigen Zeile herein → "(8)" am Zeilenanfang.
         fullClone.querySelectorAll('.score-ottava').forEach(o => {
           const ox = parseFloat(o.dataset.x) || 0, ow = parseFloat(o.dataset.w) || 0;
+          // Klammern anderer Zeilen raus (sonst zählt Chrome sie beim Drucken
+          // zur Breite und verkleinert das ganze Blatt)
+          if (ox >= endX - 0.5 || ox + ow <= startX + 0.5) { o.remove(); return; }
           const lbl = o.querySelector('.score-ottava-label');
           if (ox < startX - 1 && ox + ow > startX + 1 && lbl) {
             lbl.textContent = '(8)';
             lbl.style.left = `${startX - ox}px`;
           }
           if (lbl) { lbl.style.transform = `scaleX(${invScale})`; lbl.style.transformOrigin = 'left top'; }
+        });
+        // Häuser: nur über der obersten Zeile des Systems. Läuft ein Haus aus der
+        // vorigen Zeile herein → ohne Anfangsstrich und Zahl; Zahl nicht verzerren.
+        fullClone.querySelectorAll('.score-volta').forEach(o => {
+          if (rowTrackIdxs.length !== 1) { o.remove(); return; }
+          const ox = parseFloat(o.dataset.x) || 0, ow = parseFloat(o.dataset.w) || 0;
+          if (ox >= endX - 0.5 || ox + ow <= startX + 0.5) { o.remove(); return; }
+          const lbl = o.querySelector('.score-volta-label');
+          if (ox < startX - 1 && ox + ow > startX + 1) { o.classList.add('volta-cont'); lbl?.remove(); }
+          else if (lbl) { lbl.style.transform = `scaleX(${invScale})`; lbl.style.transformOrigin = 'left top'; }
         });
         // Auswahl-/Cursor-/Wiedergabe-Hervorhebungen aus dem Editor gehören nicht
         // ins gedruckte Notenblatt — Klassen und Inline-Hervorhebungsfarben entfernen
@@ -17621,24 +18539,40 @@ function scoreRenderPrintPagesInner() {
           .sort((a,b)=>a-b);
         if (rowIdxs.length < 2) return;
         const top = topOfRow(rowIdxs[0]), bottom = bottomOfRow(rowIdxs[rowIdxs.length-1]);
+        // Bravura-Glyphen (SMuFL): 1 em = 4 Linienabstände = 40 px hier
+        const glyph = (ch, x, y, size, sx = 1) => {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', 0); t.setAttribute('y', 0);
+          t.setAttribute('font-family', 'Bravura');
+          t.setAttribute('font-size', size);
+          t.setAttribute('fill', '#000');
+          t.setAttribute('transform', `translate(${x},${y}) scale(${sx},1)`);
+          t.textContent = ch;
+          svg.appendChild(t);
+        };
         if (g.type === 'square') {
-          // Eckige Klammer: senkrechte Linie + kurze Querstriche oben/unten
-          const p = document.createElementNS(svgNS,'path');
-          p.setAttribute('d', `M12,${top} L4,${top} L4,${bottom} L12,${bottom}`);
-          p.setAttribute('stroke','#000'); p.setAttribute('stroke-width','2.2'); p.setAttribute('fill','none');
-          svg.appendChild(p);
+          // Eckige Klammer: dicker Strich (½ Linienabstand) + Bravura-Haken oben/unten
+          // (bracketTop U+E003 über der obersten, bracketBottom U+E004 unter der untersten Linie)
+          const bx = 19, bw = 5;
+          const r = document.createElementNS(svgNS, 'rect');
+          r.setAttribute('x', bx); r.setAttribute('y', top - 1);
+          r.setAttribute('width', bw); r.setAttribute('height', bottom - top + 2);
+          r.setAttribute('fill', '#000');
+          svg.appendChild(r);
+          glyph('\uE003', bx, top - 1, 40);
+          glyph('\uE004', bx, bottom + 1, 40);
         } else {
-          // Geschweifte Klammer: zwei symmetrische Bezierkurven, treffen sich in der Mitte
-          const mid = (top + bottom) / 2;
-          const p = document.createElementNS(svgNS,'path');
-          p.setAttribute('d',
-            `M14,${top} C2,${top+(mid-top)*0.35} 10,${mid-10} 0,${mid} ` +
-            `C10,${mid+10} 2,${bottom-(bottom-mid)*0.35} 14,${bottom}`);
-          p.setAttribute('stroke','#000'); p.setAttribute('stroke-width','1.8'); p.setAttribute('fill','none');
-          svg.appendChild(p);
+          // Geschweifte Klammer: Bravura-brace (U+E000), Grundlinie unten, Glyphe
+          // 0,997 em hoch → Schriftgröße = Höhe; ab 3 Zeilen nicht noch breiter
+          const H = bottom - top;
+          const size = H / 0.997;
+          const sx = Math.min(1, 14 / (0.082 * size));
+          const w = 0.082 * size * sx;
+          glyph('\uE000', 27 - w, bottom, size, sx);
         }
       });
 
+      svg.style.overflow = 'visible';
       gutter.appendChild(svg);
     }
 
@@ -18242,11 +19176,13 @@ let sustainedNotes = new Set();
 
 function midiNoteOn(midi, vel, ch, inputId) {
   if (vel === 0) { midiNoteOff(midi, ch, inputId); return; }
+  try { window.scoreMidiNoteHook?.(midi, true); } catch (e) { console.error('MIDI-Noteneingabe', e); }
   sustainedNotes.delete(midi);
   playMidi(midi, vel, ch, 'midi', inputId);
 }
 
 function midiNoteOff(midi, ch, inputId) {
+  try { window.scoreMidiNoteHook?.(midi, false); } catch (e) {}
   if (sustainPedal) { sustainedNotes.add(midi); return; }
   stopMidi(midi);
 }
