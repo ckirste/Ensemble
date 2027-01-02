@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Ensemble v137-1</title>
+<title>Ensemble v137-4</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bravura@5.0.0/index.min.css">
 
@@ -3024,7 +3024,7 @@ input[type=range]::-webkit-slider-thumb {
   <div class="splash-content">
     
     <h1 class="splash-title">Ensemble</h1>
-    <div class="splash-version">v137-1</div>
+    <div class="splash-version">v137-4</div>
     <div class="splash-author">by c. kirste</div>
     <div class="splash-hint">Tippen zum Starten</div>
   </div>
@@ -3155,6 +3155,7 @@ input[type=range]::-webkit-slider-thumb {
               <li><b>VEL</b> zeigt den Velocity-Regler (Lautstärke je Note), <b>✎</b> malt Velocity während der Wiedergabe, <b>GT</b> zeigt das Gate (Notenlänge, z. B. Staccato).</li>
               <li><b>📂 MusicXML laden:</b> 📂 nimmt auch <b>.musicxml / .xml / .mxl</b> (z. B. aus MuseScore, IMSLP, PlayScore, Audiveris). Danach wählen: <b>Ersetzen</b> oder <b>als neue Tracks dazu</b>. Jede Notenzeile wird ein Track, mehrere Stimmen werden Stimmen. Was nicht übernommen wird (z. B. Akkordsymbole), steht im Dialog. <b>💾</b> speichert wahlweise als <b>MusicXML</b>.</li>
               <li><b>1.⌐ / 2.⌐ Häuser:</b> Steps in den Takten des Hauses markieren → <b>1.⌐</b> bzw. <b>2.⌐</b> (nochmal = weg). Beim Abspielen klingt das 1. Haus im ersten, das 2. Haus im zweiten Durchgang. Das 1. Haus endet mit <b>:|</b>.</li>
+              <li><b>Track-Name:</b> oben im Track-Kopf auf <b>♩ T1</b> tippen und einen Namen vergeben (z. B. „Trompete 1“). Praktisch, wenn mehrere Tracks denselben Layer nutzen. Der Name steht groß im Hintergrund der Notenzeile und wird beim MusicXML-Export als Stimmenname übernommen.</li>
               <li><b>⟋ Velocity-Kurve:</b> Steps markieren (auch über mehrere Tracks) oder ganze Tracks nehmen (Kästchen ☑ unter dem Schlüssel, sonst der aktive Track) → Kurve wählen (linear, quadratisch, gespiegelt quadratisch, S-Kurve, Bogen, Tal), Start- und End-Velocity einstellen. Die Kurve richtet sich nach der Zeit, nicht nach der Anzahl der Noten. <b>± Streuung</b> macht es lebendiger. Rückgängig mit ↶.</li>
             </ul>
           </details>
@@ -3248,7 +3249,7 @@ input[type=range]::-webkit-slider-thumb {
 
           <details><summary>💡 Tipps</summary>
             <ul>
-              <li>Die <b>Versionsnummer</b> (z. B. v137-1) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
+              <li>Die <b>Versionsnummer</b> (z. B. v137-4) steht im Startbildschirm und im Browser-Tab. So siehst du, ob github.io schon aktuell ist.</li>
               <li>Takte mit Fehlern in der Einteilung (Note reicht über den Taktstrich) zeigt der Editor mit einem <b>roten Strich</b>.</li>
               <li>Der Startbildschirm schaltet beim ersten Antippen schon Vollbild und Querformat ein.</li>
             </ul>
@@ -4758,6 +4759,13 @@ class AudioEngine {
     // ein niedriges Polyphonie-Limit.
     try { synth.maxPolyphony = 256; } catch(e) {}
     try { synth.setMasterParameter('maxPolyphony', 256); } catch(e) {}
+    // SpessaSynth v4: die Obergrenze heißt „voiceCap“ (Standard 350) und wird
+    // über setSystemParameter gesetzt — die beiden Zeilen oben wirken dort nicht.
+    // Ist die Grenze erreicht, stiehlt SpessaSynth Stimmen (leise, lang gehaltene
+    // Töne zuerst) → bei vielen Tracks mit „Full Orchestra“ + langem Release
+    // verschwand z. B. die 2. Violine. 512 gibt deutlich mehr Luft; Rechenzeit
+    // kostet nur, was wirklich klingt.
+    try { synth.setSystemParameter?.('voiceCap', 512); } catch(e) {}
 
     const sfId = `sf_${Date.now()}`;
 
@@ -13306,9 +13314,22 @@ scoreTracks.forEach(t => {
     hdr.className = 'score-track-header';
 
     // Feste Elemente
+    // Track-Name (z. B. „Trompete 1“): antippen zum Vergeben/Ändern — hilft,
+    // wenn mehrere Tracks denselben Layer (z. B. „Full Orchestra“) nutzen
     const trackLabel = document.createElement('span');
-    trackLabel.textContent = `♩ T${tIdx+1}`;
-    trackLabel.style.cssText = 'color:var(--accent3);font-size:.65rem;font-weight:bold';
+    trackLabel.textContent = `♩ T${tIdx+1}`;   // Name steht nur im Hintergrund (Kopf hat keinen Platz)
+    trackLabel.title = (track.name ? `„${track.name}“ — ` : '') + 'Antippen: Namen für diesen Track vergeben (z. B. „Trompete 1“)';
+    trackLabel.style.cssText = 'color:var(--accent3);font-size:.65rem;font-weight:bold;cursor:pointer;border-bottom:1px dashed rgba(123,79,224,.5)';
+    trackLabel.onclick = (ev) => {
+      ev.stopPropagation();
+      const v = prompt(`Name für Track ${tIdx + 1} (leer = kein Name):`, track.name || '');
+      if (v === null) return;
+      scoreHistCommit?.();
+      const nv = v.trim();
+      if (nv) track.name = nv; else delete track.name;
+      scoreRender();
+      scoreAutoSave?.();
+    };
 
     // Clef
     const clefSel = document.createElement('select');
@@ -13522,7 +13543,7 @@ scoreTracks.forEach(t => {
       wm.className = 'score-layer-watermark';
       wm.textContent = track.drum
         ? `T${tIdx+1} · 🥁 · ${scoreDrumName(+track.drumNote || 38)}`
-        : `T${tIdx+1} · L${_wmLayerIdx+1} · ${_wmPreset}`;
+        : (track.name ? `T${tIdx+1} · ${track.name} · ${_wmPreset}` : `T${tIdx+1} · L${_wmLayerIdx+1} · ${_wmPreset}`);
       clefArea.appendChild(wm);
       //row.appendChild(wm);
     }
